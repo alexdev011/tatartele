@@ -96,12 +96,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun applySystemBarTheme(isDark: Boolean) {
-        val statusColor = if (isDark) Color.parseColor("#0F172A") else Color.parseColor("#0F766E")
+        val statusColor = if (isDark) Color.parseColor("#0F172A") else Color.parseColor("#FFFFFF")
         val navColor = if (isDark) Color.parseColor("#1E293B") else Color.parseColor("#FFFFFF")
         window.statusBarColor = statusColor
         window.navigationBarColor = navColor
         val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightStatusBars = !isDark
         controller.isAppearanceLightNavigationBars = !isDark
     }
 
@@ -130,7 +130,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             mp.prepare()
             if (slow) {
                 try {
-                    mp.playbackParams = PlaybackParams().setSpeed(0.75f)
+                    mp.playbackParams = PlaybackParams().setSpeed(0.72f)
                 } catch (_: Throwable) {}
             }
             mp.setOnCompletionListener {
@@ -217,7 +217,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 return
             }
             if (!ttsReady) return
-            val rate = if (slow) 0.65f else 0.90f
+            val rate = if (slow) 0.52f else 0.74f
             tts?.setSpeechRate(rate)
             val textToSpeak = if (hasSystemTatarVoice) tatarText else phoneticText
             val params = Bundle().apply {

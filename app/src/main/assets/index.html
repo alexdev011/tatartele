@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Татар теле — с нуля до C1</title>
+  <title>Татарский с нуля — Material You</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -11,7 +11,7 @@
   <!-- FIRST-LAUNCH REMINDER ONBOARDING -->
   <div class="onboarding-overlay" id="onboardingOverlay">
     <div class="onboarding-card">
-      <img src="img/mascot_happy.svg" alt="Маскот" style="width:105px;height:125px;margin:0 auto 4px;display:block;" />
+      <img src="img/mascot_happy.svg" alt="Маскот" style="width:100px;height:118px;margin:0 auto 4px;display:block;" />
       <h2 style="margin:4px 0 6px;">Сәлам! Добро пожаловать!</h2>
       <p class="muted" style="margin:0 0 10px;">
         Выбери удобное время для коротких ежедневных напоминаний. Приложение работает полностью без интернета.
@@ -34,27 +34,68 @@
     </div>
   </div>
 
+  <!-- MATERIAL YOU TOP APP BAR -->
   <header class="topbar">
-    <div class="topbar-title">
-      <span class="brand-name">Татар теле</span>
-      <span class="topbar-sub" id="levelSub">Уровень A0 • Яңа башлангыч</span>
+    <div class="topbar-row">
+      <div class="brand-wrap">
+        <div class="brand-badge">Ә</div>
+        <div>
+          <div class="brand-title">Татарский с нуля</div>
+          <div class="brand-rank" id="levelSub">Новичок (0%)</div>
+        </div>
+      </div>
+      <div class="topbar-pills">
+        <div class="pill-fire">🔥 <span id="streakVal">1</span></div>
+        <div class="pill-xp">✨ <span id="xpVal">0</span></div>
+        <button class="mini-icon-btn" id="musicToggleBtn" title="Музыка в меню">🎵</button>
+        <button class="mini-icon-btn" id="themeToggleBtn" title="Тёмная тема">🌙</button>
+      </div>
     </div>
-    <div class="topbar-stats">
-      <div class="pill">🔥 <span id="streakVal">1</span></div>
-      <div class="pill">⭐ <span id="xpVal">0</span></div>
-      <button class="icon-btn" id="musicToggleBtn" title="Музыка в меню">🎵</button>
-      <button class="icon-btn" id="themeToggleBtn" title="Светлая / тёмная тема">🌙</button>
+
+    <div class="hints-row">
+      <span>Подсказки чтения <b>[транскрипция]</b></span>
+      <label class="switch">
+        <input type="checkbox" id="hintsToggle" checked />
+        <span class="slider"></span>
+      </label>
     </div>
   </header>
 
   <main class="container">
-    <!-- TAB 1: LESSONS -->
+    <!-- TAB 1: УРОКИ (75 УРОКОВ) -->
     <section id="tabLessons" class="tab-section active">
-      <div id="rankBanner" class="rank-banner"></div>
+      <div class="hero-banner">
+        <span class="hero-tag">75 уроков • От 0 до C1</span>
+        <h2 class="hero-title">Учимся с самого начала</h2>
+        <p class="hero-sub">Сначала спокойно смотрим и слушаем карточки, а потом мягко закрепляем. Проходи уроки и забирай подарки на Дороге наград!</p>
+        <div class="hero-bar-row">
+          <div class="hero-track"><div class="hero-fill" id="homeProgressBar" style="width:0%"></div></div>
+          <span id="homeProgressPct" style="font-size:12px;font-weight:800;color:#FDE68A;">0%</span>
+        </div>
+      </div>
+
       <div id="lessonsList"></div>
     </section>
 
-    <!-- TAB 2: SENTENCE BUILDER -->
+    <!-- TAB 2: ДОРОГА НАГРАД (CLASH ROYALE TROPHY ROAD) -->
+    <section id="tabRoad" class="tab-section">
+      <div class="hero-banner" style="background:linear-gradient(135deg, #D97706, #F59E0B);">
+        <span class="hero-tag">Дорога обучения</span>
+        <h2 class="hero-title">🏆 Дорога наград (0 → 75)</h2>
+        <p class="hero-sub" id="roadSubText">Проходи уроки — полоска растёт и открывает подарки на каждом уровне!</p>
+        <div class="hero-bar-row">
+          <div class="hero-track"><div class="hero-fill" id="roadTopBar" style="width:0%;background:#FFFFFF;"></div></div>
+          <span id="roadTopCount" style="font-size:12px;font-weight:800;">0 / 75</span>
+        </div>
+      </div>
+
+      <div class="road-wrap">
+        <div class="road-rail"><div class="road-rail-fill" id="roadRailFill" style="height:0%"></div></div>
+        <div id="roadNodes"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ФРАЗЫ (КОНСТРУКТОР + БЛОКНОТ) -->
     <section id="tabPhrases" class="tab-section">
       <div class="card">
         <h2>✍️ Конструктор предложений</h2>
@@ -66,7 +107,7 @@
 
         <div class="card" style="background:var(--bg);margin-top:8px;">
           <div class="word-tt" id="sbResultTt"></div>
-          <div class="word-ph" id="sbResultPh"></div>
+          <div class="muted" id="sbResultPh" style="color:var(--primary);font-weight:700;margin-top:2px;"></div>
           <div class="word-ru" id="sbResultRu" style="margin-top:6px;"></div>
           <button class="btn btn-secondary btn-small" id="sbSpeakBtn" style="margin-top:10px;">🔊 Озвучить фразу</button>
         </div>
@@ -88,11 +129,11 @@
       </div>
     </section>
 
-    <!-- TAB 3: ALPHABET & DICTIONARY -->
+    <!-- TAB 4: СЛОВАРЬ + АЛФАВИТ -->
     <section id="tabDict" class="tab-section">
       <div class="card">
-        <h2>🔤 Татарский алфавит (39 букв)</h2>
-        <p class="muted" id="alphaNote">Нажми на любую букву, чтобы услышать произношение и прочитать подсказку. Особые 6 букв выделены жёлтым.</p>
+        <h2>🔤 Алфавит (39 букв)</h2>
+        <p class="muted" id="alphaNote">Нажми на любую букву, чтобы услышать произношение и прочитать подсказку. Особые 6 букв выделены золотым.</p>
         <div class="alpha-grid" id="alphaGrid"></div>
       </div>
 
@@ -103,43 +144,36 @@
       </div>
     </section>
 
-    <!-- TAB 4: PROGRESS, XP REWARDS & SETTINGS -->
+    <!-- TAB 5: ПРОГРЕСС И НАСТРОЙКИ -->
     <section id="tabProgress" class="tab-section">
       <div class="card">
-        <h2>📈 Твой прогресс (A0 → C1)</h2>
-        <div class="muted" id="progLessons">0 из 48 уроков</div>
+        <h2>📊 Твой прогресс</h2>
+        <div class="muted" id="progLessons">0 из 75 уроков (0%)</div>
         <div class="progress-track" style="margin-top:8px;">
           <div class="progress-fill" id="progBar"></div>
         </div>
-        <div class="cefr-track" id="cefrTrack"></div>
         <button class="btn btn-gold" id="startBlitzBtn" style="margin-top:14px;">⚡ Блиц-тренировка</button>
       </div>
 
       <div class="card">
-        <h2>🎁 Награды за опыт (XP): Тюбетейки маскота</h2>
-        <p class="muted">Копи XP в уроках и открывай новые стили для своего помощника!</p>
+        <h2>🎩 Тюбетейки маскота (открываются на Дороге и за XP)</h2>
         <div class="shop-grid" id="hatsShop"></div>
       </div>
 
       <div class="card">
-        <h2>🎨 Цвета приложения за XP</h2>
+        <h2>🎨 Цвета приложения</h2>
         <div class="shop-grid" id="palettesShop"></div>
-      </div>
-
-      <div class="card">
-        <h2>🏆 Достижения</h2>
-        <div id="achList"></div>
       </div>
 
       <div class="card">
         <h2>🔔 Ежедневные напоминания</h2>
         <div class="setting-row">
           <span>Напоминать каждый день</span>
-          <input type="checkbox" id="remToggle" style="width:22px;height:22px;" />
+          <label class="switch"><input type="checkbox" id="remToggle" /><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <span>Время напоминания</span>
-          <input type="time" id="remTime" value="19:00" style="padding:6px;border-radius:8px;border:1px solid var(--border);" />
+          <input type="time" id="remTime" value="19:00" style="padding:6px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-weight:700;" />
         </div>
         <button class="btn btn-secondary" id="testNotifBtn" style="margin-top:10px;">🔔 Проверить уведомление</button>
       </div>
@@ -149,15 +183,15 @@
         <p class="muted" id="audioStatusText">Проверка озвучки...</p>
         <div class="setting-row">
           <span>🎵 Фоновая музыка в меню</span>
-          <input type="checkbox" id="musicToggleSetting" style="width:22px;height:22px;" />
+          <label class="switch"><input type="checkbox" id="musicToggleSetting" /><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <span>🌙 Тёмная тема</span>
-          <input type="checkbox" id="darkThemeToggle" style="width:22px;height:22px;" />
+          <label class="switch"><input type="checkbox" id="darkThemeToggle" /><span class="slider"></span></label>
         </div>
         <div class="setting-row">
-          <span>🔓 Свободный доступ ко всем урокам</span>
-          <input type="checkbox" id="freeModeToggle" style="width:22px;height:22px;" />
+          <span>🔓 Свободный доступ ко всем 75 урокам</span>
+          <label class="switch"><input type="checkbox" id="freeModeToggle" /><span class="slider"></span></label>
         </div>
       </div>
     </section>
@@ -176,7 +210,7 @@
   <div class="lesson-screen" id="blitzScreen">
     <div class="lesson-top">
       <button class="btn btn-secondary btn-small" id="closeBlitzBtn">✕</button>
-      <div style="font-weight:800;font-size:15px;">⚡ Блиц-тренировка (+5 XP за слово)</div>
+      <div style="font-weight:800;font-size:15px;">⚡ Блиц-тренировка (+5 XP)</div>
     </div>
     <div class="lesson-body" id="blitzBody"></div>
   </div>
@@ -189,12 +223,13 @@
     </button>
   </div>
 
-  <!-- BOTTOM NAV -->
+  <!-- MATERIAL 3 BOTTOM NAV -->
   <nav class="bottom-nav">
-    <button class="nav-item active" data-tab="tabLessons"><span class="nav-icon">📚</span>Уроки</button>
-    <button class="nav-item" data-tab="tabPhrases"><span class="nav-icon">✍️</span>Фразы</button>
-    <button class="nav-item" data-tab="tabDict"><span class="nav-icon">🔤</span>Словарь</button>
-    <button class="nav-item" data-tab="tabProgress"><span class="nav-icon">🏆</span>Прогресс</button>
+    <button class="nav-item active" data-tab="tabLessons"><span class="nav-pill">📚</span>Уроки</button>
+    <button class="nav-item" data-tab="tabRoad"><span class="nav-pill">🏆</span>Дорога</button>
+    <button class="nav-item" data-tab="tabPhrases"><span class="nav-pill">✍️</span>Фразы</button>
+    <button class="nav-item" data-tab="tabDict"><span class="nav-pill">📖</span>Словарь</button>
+    <button class="nav-item" data-tab="tabProgress"><span class="nav-pill">⚙️</span>Прогресс</button>
   </nav>
 
   <!-- MODULAR SCRIPTS -->

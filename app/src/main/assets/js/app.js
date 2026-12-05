@@ -1,22 +1,24 @@
 (function () {
-  const STORAGE_KEY = "tatartele_state_v6";
+  const STORAGE_KEY = "tatartele_state_v7";
 
-  const RANKS = [
-    { xp: 0,    tt: "Яңа башлангыч", ru: "Новичок" },
-    { xp: 100,  tt: "Кызыксынучы",   ru: "Любознательный" },
-    { xp: 300,  tt: "Тырыш укучы",   ru: "Старательный ученик" },
-    { xp: 600,  tt: "Сүз остасы",    ru: "Знаток слов" },
-    { xp: 1000, tt: "Әңгәмәдәш",     ru: "Собеседник" },
-    { xp: 1600, tt: "Белгеч",        ru: "Эксперт" },
-    { xp: 2500, tt: "Оста",          ru: "Мастер татарского" }
+  const ROAD_MILESTONES = [
+    { id: "r_1",  req: 1,  badge: "Старт",       title: "Стартовый сундук 🎁",       desc: "+50 XP за первый пройденный урок!",      xp: 50 },
+    { id: "r_6",  req: 6,  badge: "Половина A0", title: "Тюбетейка «Золотая Казань»",desc: "Новый стиль для твоего маскота + 60 XP", xp: 60, unlockHat: "gold" },
+    { id: "r_12", req: 12, badge: "Уровень A0",  title: "Сундук уровня A0 🏆",       desc: "+100 XP и доступ к Блиц-тренировке!",    xp: 100, unlockBlitz: true },
+    { id: "r_19", req: 19, badge: "Половина A1", title: "Тема «Золотая осень» 🎨",   desc: "Новая цветовая палитра + 80 XP",         xp: 80, unlockPalette: "gold" },
+    { id: "r_25", req: 25, badge: "Уровень A1",  title: "Сундук уровня A1 🏆",       desc: "+150 XP и тюбетейка «Бархатная бордо»",  xp: 150, unlockHat: "ruby" },
+    { id: "r_38", req: 38, badge: "Уровень A2",  title: "Сундук уровня A2 🏆",       desc: "+200 XP и тема «Синяя Волга» 🎨",        xp: 200, unlockPalette: "kazan" },
+    { id: "r_51", req: 51, badge: "Уровень B1",  title: "Сундук уровня B1 🏆",       desc: "+250 XP и тюбетейка «Небесно-синяя»",    xp: 250, unlockHat: "sky" },
+    { id: "r_63", req: 63, badge: "Уровень B2",  title: "Сундук уровня B2 🏆",       desc: "+300 XP и «Ночная королевская» тюбетейка",xp: 300, unlockHat: "royal" },
+    { id: "r_75", req: 75, badge: "Уровень C1",  title: "Главный сундук Мастера 👑", desc: "+500 XP и звание «Оста» — Мастер языка!", xp: 500 }
   ];
 
   const HATS = [
-    { id: "emerald", name: "Изумрудная",        cost: 0,    main: "#0F766E", trim: "#F59E0B" },
-    { id: "gold",    name: "Золотая Казань",    cost: 120,  main: "#B45309", trim: "#FDE047" },
-    { id: "ruby",    name: "Бархатная бордо",   cost: 280,  main: "#9F1239", trim: "#FBBF24" },
-    { id: "sky",     name: "Небесно-синяя",     cost: 500,  main: "#1D4ED8", trim: "#93C5FD" },
-    { id: "royal",   name: "Ночная королевская",cost: 900,  main: "#1E293B", trim: "#F59E0B" }
+    { id: "emerald", name: "Изумрудная",         cost: 0,   main: "#0F766E", trim: "#F59E0B" },
+    { id: "gold",    name: "Золотая Казань",     cost: 120, main: "#B45309", trim: "#FDE047" },
+    { id: "ruby",    name: "Бархатная бордо",    cost: 280, main: "#9F1239", trim: "#FBBF24" },
+    { id: "sky",     name: "Небесно-синяя",      cost: 500, main: "#1D4ED8", trim: "#93C5FD" },
+    { id: "royal",   name: "Ночная королевская", cost: 900, main: "#1E293B", trim: "#F59E0B" }
   ];
 
   const PALETTES = [
@@ -30,6 +32,11 @@
     streak: 1,
     lastStudyDate: null,
     completedLessons: [],
+    claimedRewards: [],
+    unlockedHats: ["emerald"],
+    unlockedPalettes: ["default"],
+    blitzUnlocked: false,
+    showHints: true,
     onboardingDone: false,
     reminderEnabled: true,
     reminderTime: "19:00",
@@ -59,19 +66,8 @@
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     renderHeader();
-    renderRankBanner();
+    renderRoadTab();
     renderProgressTab();
-  }
-
-  function getRankInfo(xp) {
-    let idx = 0;
-    for (let i = 0; i < RANKS.length; i++) {
-      if (xp >= RANKS[i].xp) idx = i;
-    }
-    const cur = RANKS[idx];
-    const next = RANKS[idx + 1] || null;
-    const pct = next ? Math.min(100, Math.round(((xp - cur.xp) / (next.xp - cur.xp)) * 100)) : 100;
-    return { cur, next, pct };
   }
 
   function applyAppearance() {
@@ -81,6 +77,8 @@
     if (themeBtn) themeBtn.textContent = state.darkTheme ? "☀️" : "🌙";
     const musicBtn = document.getElementById("musicToggleBtn");
     if (musicBtn) musicBtn.textContent = state.musicEnabled ? "🎵" : "🔇";
+    const hintsEl = document.getElementById("hintsToggle");
+    if (hintsEl) hintsEl.checked = state.showHints;
 
     const hat = HATS.find(h => h.id === state.activeHat) || HATS[0];
     window.Mascot.setStyle(hat.main, hat.trim);
@@ -127,23 +125,12 @@
     return current;
   }
 
-  function addXP(amount) {
-    const beforeRank = getRankInfo(state.xp).cur.tt;
-    state.xp += amount;
-    const afterRank = getRankInfo(state.xp).cur;
-    if (afterRank.tt !== beforeRank) {
-      setTimeout(() => {
-        window.Mascot.proud(`Новое звание: «${afterRank.tt}» (${afterRank.ru})! Проверь награды за XP!`);
-      }, 900);
-    }
-  }
-
   // ---------- FIRST-LAUNCH ONBOARDING ----------
   function initOnboarding() {
     const overlay = document.getElementById("onboardingOverlay");
     if (state.onboardingDone) {
       setTimeout(() => {
-        window.Mascot.say(window.Mascot.greetByTime(), "happy", 4500);
+        window.Mascot.say(window.Mascot.greetByTime(), "happy", 4400);
       }, 600);
       return;
     }
@@ -185,31 +172,88 @@
     };
   }
 
-  // ---------- RENDER HEADER & RANK BANNER ----------
+  // ---------- HEADER ----------
   function renderHeader() {
+    const total = getAllLessonsFlat().length;
+    const done = state.completedLessons.length;
+    const pct = Math.round((done / total) * 100);
     document.getElementById("xpVal").textContent = state.xp;
     document.getElementById("streakVal").textContent = state.streak;
-    document.getElementById("levelSub").textContent = "Уровень " + computeCEFR() + " • " + getRankInfo(state.xp).cur.tt;
+    document.getElementById("levelSub").textContent = `Уровень ${computeCEFR()} (${pct}%)`;
+    document.getElementById("homeProgressBar").style.width = pct + "%";
+    document.getElementById("homeProgressPct").textContent = pct + "%";
   }
 
-  function renderRankBanner() {
-    const info = getRankInfo(state.xp);
-    const el = document.getElementById("rankBanner");
-    if (!el) return;
-    const nextTxt = info.next
-      ? `До звания «${info.next.tt}»: ещё ${info.next.xp - state.xp} XP`
-      : "Максимальное звание достигнуто! 🏆";
-    el.innerHTML = `
-      <div class="rank-top">
-        <span>🏅 ${info.cur.tt} (${info.cur.ru})</span>
-        <span>${state.xp} XP</span>
-      </div>
-      <div style="font-size:12px;opacity:0.9;margin-top:4px;">${nextTxt}</div>
-      <div class="rank-bar"><div class="rank-fill" style="width:${info.pct}%"></div></div>
-    `;
+  // ---------- TROPHY ROAD TAB (CLASH ROYALE STYLE) ----------
+  function renderRoadTab() {
+    const done = state.completedLessons.length;
+    const total = getAllLessonsFlat().length;
+    const pct = Math.min(100, Math.round((done / total) * 100));
+
+    document.getElementById("roadTopBar").style.width = pct + "%";
+    document.getElementById("roadTopCount").textContent = `${done} / ${total}`;
+    document.getElementById("roadRailFill").style.height = pct + "%";
+
+    const nextM = ROAD_MILESTONES.find(m => done < m.req);
+    document.getElementById("roadSubText").textContent = nextM
+      ? `До следующего подарка «${nextM.title}» осталось уроков: ${nextM.req - done}`
+      : "Все подарки на Дороге наград открыты! Ты настоящий Мастер! 👑";
+
+    const box = document.getElementById("roadNodes");
+    box.innerHTML = "";
+
+    ROAD_MILESTONES.forEach(m => {
+      const reached = done >= m.req;
+      const claimed = state.claimedRewards.includes(m.id);
+      const claimable = reached && !claimed;
+
+      const node = document.createElement("div");
+      node.className = "road-node" + (reached ? " reached" : "") + (claimable ? " claimable" : "");
+      node.innerHTML = `
+        <div class="road-dot">${claimed ? "✓" : (claimable ? "🎁" : m.req)}</div>
+        <div style="flex:1;min-width:0;">
+          <span class="road-badge">${m.badge} • ${m.req} ур.</span>
+          <div style="font-weight:800;font-size:14.5px;">${m.title}</div>
+          <div class="muted" style="font-size:12px;margin-top:2px;">${m.desc}</div>
+        </div>
+        <div style="flex-shrink:0;">
+          ${claimable
+            ? `<button class="btn btn-gold btn-small">Забрать 🎁</button>`
+            : claimed
+              ? `<span style="font-size:12px;font-weight:800;color:var(--primary);">Получено ✓</span>`
+              : `<span style="font-size:12px;font-weight:700;color:var(--text-muted);">🔒 ${done}/${m.req}</span>`
+          }
+        </div>
+      `;
+
+      if (claimable) {
+        node.querySelector("button").onclick = () => claimRoadReward(m);
+      }
+      box.appendChild(node);
+    });
   }
 
-  // ---------- RENDER LESSONS TAB ----------
+  function claimRoadReward(m) {
+    if (state.claimedRewards.includes(m.id)) return;
+    state.claimedRewards.push(m.id);
+    if (m.xp) state.xp += m.xp;
+    if (m.unlockHat && !state.unlockedHats.includes(m.unlockHat)) {
+      state.unlockedHats.push(m.unlockHat);
+      state.activeHat = m.unlockHat;
+    }
+    if (m.unlockPalette && !state.unlockedPalettes.includes(m.unlockPalette)) {
+      state.unlockedPalettes.push(m.unlockPalette);
+      state.activePalette = m.unlockPalette;
+    }
+    if (m.unlockBlitz) state.blitzUnlocked = true;
+
+    applyAppearance();
+    saveState();
+    window.AppBridge.sfxWin();
+    window.Mascot.proud(`Подарок получен: ${m.title}!`);
+  }
+
+  // ---------- LESSONS TAB (75 LESSONS) ----------
   function renderLessons() {
     const root = document.getElementById("lessonsList");
     root.innerHTML = "";
@@ -233,16 +277,17 @@
         const isDone = state.completedLessons.includes(lesson.id);
         const prevDone = idx === 0 || state.completedLessons.includes(flat[idx - 1].id);
         const unlocked = state.freeMode || isDone || prevDone;
+        const isCurrent = unlocked && !isDone;
 
         const el = document.createElement("div");
-        el.className = "lesson-item" + (isDone ? " done" : "") + (!unlocked ? " locked" : "");
+        el.className = "lesson-card" + (isDone ? " done" : "") + (isCurrent ? " current" : "") + (!unlocked ? " locked" : "");
         el.innerHTML = `
-          <div class="lesson-num">${isDone ? "✓" : idx + 1}</div>
+          <div class="lesson-icon">${isDone ? "✓" : idx + 1}</div>
           <div class="lesson-info">
             <div class="lesson-title">${lesson.title}</div>
             <div class="lesson-desc">${lesson.desc}</div>
           </div>
-          <div style="font-size:18px;">${unlocked ? "▶" : "🔒"}</div>
+          <div class="play-circle">${unlocked ? "▶" : "🔒"}</div>
         `;
         el.addEventListener("click", () => {
           if (!unlocked) {
@@ -256,7 +301,7 @@
     });
   }
 
-  // ---------- LESSON PLAYER (PAUSES MENU MUSIC!) ----------
+  // ---------- LESSON PLAYER ----------
   function startLesson(lesson) {
     activeLesson = lesson;
     lessonSteps = [
@@ -310,20 +355,22 @@
         <span class="step-tag">Шаг 1 • Объяснение с нуля</span>
         <div class="card">
           <h2>${step.title}</h2>
-          <p style="font-size:15px;line-height:1.6;">${step.data}</p>
+          <p style="font-size:14.5px;line-height:1.6;">${step.data}</p>
         </div>
         <button class="btn" id="nextStepBtn">Понятно, идём к словам →</button>
       `;
       document.getElementById("nextStepBtn").onclick = nextStep;
     } else if (step.type === "words") {
-      body.innerHTML = `<span class="step-tag">Шаг 2 • Новые слова и озвучка</span>`;
+      body.innerHTML = `<span class="step-tag">Шаг 2 • Слова и озвучка</span>`;
       step.data.forEach(w => {
         const row = document.createElement("div");
         row.className = "word-row";
         row.innerHTML = `
           <div>
-            <div class="word-tt">${w.tt}</div>
-            <div class="word-ph">[${w.ph}]</div>
+            <div>
+              <span class="word-tt">${w.tt}</span>
+              ${state.showHints ? `<span class="word-trans">[${w.ph}]</span>` : ""}
+            </div>
             <div class="word-ru">${w.ru}</div>
           </div>
           <div class="audio-btns">
@@ -364,7 +411,7 @@
             b.classList.add("correct");
             fb.className = "feedback-box ok";
             fb.textContent = "Верно! +10 XP";
-            addXP(10);
+            state.xp += 10;
             window.AppBridge.sfxOk();
             window.Mascot.cheer();
           } else {
@@ -427,7 +474,7 @@
         if (userStr === targetStr) {
           fb.className = "feedback-box ok";
           fb.textContent = "Отлично! «" + targetStr + "» (+15 XP)";
-          addXP(15);
+          state.xp += 15;
           window.AppBridge.sfxOk();
           window.AppBridge.speak(targetStr, targetStr, false);
           window.Mascot.cheer();
@@ -453,35 +500,42 @@
   function finishLesson() {
     if (!state.completedLessons.includes(activeLesson.id)) {
       state.completedLessons.push(activeLesson.id);
-      addXP(30);
+      state.xp += 30;
     } else {
-      addXP(10);
+      state.xp += 10;
     }
     updateStreak();
     saveState();
     renderLessons();
     window.AppBridge.sfxWin();
-    window.Mascot.proud();
+
+    const done = state.completedLessons.length;
+    const readyGift = ROAD_MILESTONES.find(m => done >= m.req && !state.claimedRewards.includes(m.id));
+    if (readyGift) {
+      window.Mascot.proud(`Ура! На Дороге наград тебя ждёт подарок: «${readyGift.title}»!`);
+    } else {
+      window.Mascot.proud();
+    }
 
     document.getElementById("lessonProgress").style.width = "100%";
     document.getElementById("lessonBody").innerHTML = `
       <div class="card" style="text-align:center;padding:28px 16px;">
-        <div style="font-size:46px;">🎉</div>
-        <h2>Урок завершён!</h2>
-        <p class="muted">Опыт открывает новые звания, тюбетейки и Блиц-тренировку!</p>
-        <div style="font-weight:800;color:var(--primary);font-size:18px;margin:12px 0;">Всего опыта: ${state.xp} XP</div>
+        <div style="font-size:48px;">🏆</div>
+        <h2>Булдырдың! Урок завершён!</h2>
+        <p class="muted">${readyGift ? "На вкладке «Дорога» открылся новый подарок 🎁!" : "Полоска на Дороге наград продвинулась вперёд!"}</p>
+        <div style="font-weight:800;color:var(--primary);font-size:18px;margin:12px 0;">Опыт: ${state.xp} XP</div>
         <button class="btn" id="doneLessonBtn">Вернуться к урокам</button>
       </div>
     `;
     document.getElementById("doneLessonBtn").onclick = closeLesson;
   }
 
-  // ---------- BONUS BLITZ MODE (UNLOCKED AT 80 XP) ----------
+  // ---------- BLITZ MODE ----------
   let blitzScore = 0;
 
   function startBlitz() {
-    if (state.xp < 80) {
-      window.Mascot.say(`Набери 80 XP (сейчас ${state.xp}), чтобы открыть Блиц-тренировку!`, "thinking");
+    if (!state.blitzUnlocked && state.xp < 80) {
+      window.Mascot.say(`Набери 80 XP или дойди до сундука A0 на Дороге, чтобы открыть Блиц!`, "thinking");
       return;
     }
     blitzScore = 0;
@@ -511,8 +565,8 @@
       <div class="card" style="text-align:center;">
         <div class="muted">Серия: <b>${blitzScore}</b> • Рекорд: <b>${state.blitzBest}</b></div>
         <div class="word-tt" style="font-size:26px;margin:12px 0 4px;">${target.tt}</div>
-        <div class="word-ph">[${target.ph}]</div>
-        <button class="btn btn-secondary btn-small" id="blitzSpeakBtn" style="margin-top:10px;">🔊 Прослушать</button>
+        ${state.showHints ? `<div class="word-trans">[${target.ph}]</div>` : ""}
+        <div><button class="btn btn-secondary btn-small" id="blitzSpeakBtn" style="margin-top:10px;">🔊 Прослушать</button></div>
       </div>
       <div id="blitzOpts"></div>
       <div id="blitzFb" class="feedback-box"></div>
@@ -534,7 +588,7 @@
           b.classList.add("correct");
           blitzScore++;
           if (blitzScore > state.blitzBest) state.blitzBest = blitzScore;
-          addXP(5);
+          state.xp += 5;
           saveState();
           fb.className = "feedback-box ok";
           fb.textContent = "Верно! +5 XP";
@@ -554,7 +608,7 @@
     });
   }
 
-  // ---------- SENTENCE BUILDER TAB ----------
+  // ---------- SENTENCE BUILDER ----------
   function initSentenceBuilder() {
     const B = window.SENTENCE_BUILDER;
     const sSub = document.getElementById("sbSub");
@@ -578,7 +632,7 @@
       const partsRu = [sub.ru, time.tt ? time.ru : "", B.verbs[sVerb.value].ru, obj.ru].filter(Boolean);
 
       document.getElementById("sbResultTt").textContent = partsTt.join(" ");
-      document.getElementById("sbResultPh").textContent = "[" + partsPh.join(" ") + "]";
+      document.getElementById("sbResultPh").textContent = state.showHints ? ("[" + partsPh.join(" ") + "]") : "";
       document.getElementById("sbResultRu").textContent = partsRu.join(" ");
     }
 
@@ -603,7 +657,7 @@
       if (!txt) return;
       state.myNotes.unshift(txt);
       input.value = "";
-      addXP(5);
+      state.xp += 5;
       saveState();
       renderNotes();
       window.Mascot.say("Фраза сохранена в блокноте! +5 XP", "happy");
@@ -625,7 +679,7 @@
     `).join("");
   }
 
-  // ---------- ALPHABET & DICTIONARY TAB ----------
+  // ---------- ALPHABET & DICTIONARY ----------
   function renderAlphabetAndDict() {
     const grid = document.getElementById("alphaGrid");
     grid.innerHTML = "";
@@ -657,8 +711,11 @@
           row.className = "word-row";
           row.innerHTML = `
             <div>
-              <div class="word-tt">${w.tt}</div>
-              <div class="word-ph">[${w.ph}] • ${w.ru}</div>
+              <div>
+                <span class="word-tt">${w.tt}</span>
+                ${state.showHints ? `<span class="word-trans">[${w.ph}]</span>` : ""}
+              </div>
+              <div class="word-ru">${w.ru}</div>
             </div>
             <div class="audio-btns">
               <button class="btn btn-secondary btn-small">🔊</button>
@@ -675,7 +732,7 @@
     drawDict();
   }
 
-  // ---------- PROGRESS, XP REWARDS & SETTINGS TAB ----------
+  // ---------- PROGRESS & SETTINGS ----------
   function renderProgressTab() {
     const total = getAllLessonsFlat().length;
     const done = state.completedLessons.length;
@@ -683,25 +740,17 @@
     document.getElementById("progLessons").textContent = `${done} из ${total} уроков (${pct}%)`;
     document.getElementById("progBar").style.width = pct + "%";
 
-    const levels = ["A0", "A1", "A2", "B1", "B2", "C1"];
-    const curIdx = levels.indexOf(computeCEFR());
-    document.getElementById("cefrTrack").innerHTML = levels.map((lv, i) => `
-      <div class="cefr-pill ${i <= curIdx ? "reached" : ""}">${lv}</div>
-    `).join("");
-
-    // Blitz button status
     const blitzBtn = document.getElementById("startBlitzBtn");
     if (blitzBtn) {
-      blitzBtn.textContent = state.xp >= 80
+      blitzBtn.textContent = (state.blitzUnlocked || state.xp >= 80)
         ? `⚡ Запустить Блиц-тренировку (рекорд: ${state.blitzBest})`
-        : `🔒 Блиц-тренировка (нужно 80 XP)`;
+        : `🔒 Блиц-тренировка (80 XP или сундук A0)`;
     }
 
-    // Mascot hats shop (unlocked by XP milestones)
     const hatGrid = document.getElementById("hatsShop");
     hatGrid.innerHTML = "";
     HATS.forEach(h => {
-      const unlocked = state.xp >= h.cost;
+      const unlocked = state.unlockedHats.includes(h.id) || state.xp >= h.cost;
       const isActive = state.activeHat === h.id;
       const el = document.createElement("div");
       el.className = "shop-item" + (isActive ? " active" : "");
@@ -714,22 +763,21 @@
       `;
       el.querySelector("button").onclick = () => {
         if (!unlocked) {
-          window.Mascot.say(`Нужно накопить ${h.cost} XP, чтобы открыть тюбетейку «${h.name}»!`, "thinking");
+          window.Mascot.say(`Открой на Дороге наград или накопи ${h.cost} XP!`, "thinking");
           return;
         }
         state.activeHat = h.id;
         applyAppearance();
         saveState();
-        window.Mascot.say(`Как тебе моя новая тюбетейка «${h.name}»?`, "proud");
+        window.Mascot.say(`Новая тюбетейка «${h.name}» надета!`, "proud");
       };
       hatGrid.appendChild(el);
     });
 
-    // Color palettes unlocked by XP
     const palGrid = document.getElementById("palettesShop");
     palGrid.innerHTML = "";
     PALETTES.forEach(p => {
-      const unlocked = state.xp >= p.cost;
+      const unlocked = state.unlockedPalettes.includes(p.id) || state.xp >= p.cost;
       const isActive = state.activePalette === p.id;
       const el = document.createElement("div");
       el.className = "shop-item" + (isActive ? " active" : "");
@@ -742,35 +790,15 @@
       `;
       el.querySelector("button").onclick = () => {
         if (!unlocked) {
-          window.Mascot.say(`Тема «${p.name}» откроется при ${p.cost} XP!`, "thinking");
+          window.Mascot.say(`Открой на Дороге наград или накопи ${p.cost} XP!`, "thinking");
           return;
         }
         state.activePalette = p.id;
         applyAppearance();
         saveState();
-        window.Mascot.say(`Отличный выбор! Оформление «${p.name}» включено.`, "happy");
       };
       palGrid.appendChild(el);
     });
-
-    // Achievements
-    const achs = [
-      { icon: "🌱", title: "Первый шаг", desc: "Пройди первый урок", ok: done >= 1 },
-      { icon: "⭐", title: "Первая сотня", desc: "Набери 100 XP", ok: state.xp >= 100 },
-      { icon: "📚", title: "Уверенный старт", desc: "Пройди 8 уроков (весь A0)", ok: done >= 8 },
-      { icon: "✍️", title: "Свои мысли", desc: "Сохрани фразу в блокноте", ok: state.myNotes.length >= 1 },
-      { icon: "⚡", title: "Молния", desc: "Набери серию 5 в Блице", ok: state.blitzBest >= 5 },
-      { icon: "🔥", title: "Привычка", desc: "Ударный темп 3 дня подряд", ok: state.streak >= 3 }
-    ];
-    document.getElementById("achList").innerHTML = achs.map(a => `
-      <div class="ach-row ${a.ok ? "unlocked" : ""}">
-        <div style="font-size:24px;">${a.icon}</div>
-        <div>
-          <div style="font-weight:700;font-size:14px;">${a.title} ${a.ok ? "✓" : ""}</div>
-          <div class="muted" style="font-size:12px;">${a.desc}</div>
-        </div>
-      </div>
-    `).join("");
 
     document.getElementById("remToggle").checked = state.reminderEnabled;
     document.getElementById("remTime").value = state.reminderTime;
@@ -781,6 +809,13 @@
   }
 
   function initSettings() {
+    document.getElementById("hintsToggle").onchange = (e) => {
+      state.showHints = e.target.checked;
+      saveState();
+      renderAlphabetAndDict();
+      if (activeLesson) renderLessonStep();
+    };
+
     document.getElementById("themeToggleBtn").onclick = () => {
       state.darkTheme = !state.darkTheme;
       applyAppearance();
@@ -813,17 +848,12 @@
       saveState();
       if (state.reminderEnabled) window.AppBridge.requestNotificationPermission();
       syncReminderNative();
-      window.Mascot.say(
-        state.reminderEnabled ? `Буду напоминать каждый день в ${state.reminderTime}!` : "Напоминания отключены.",
-        state.reminderEnabled ? "happy" : "neutral"
-      );
     };
 
     document.getElementById("remTime").onchange = (e) => {
       state.reminderTime = e.target.value;
       saveState();
       syncReminderNative();
-      window.Mascot.say(`Время напоминания обновлено: ${state.reminderTime}`, "happy");
     };
 
     document.getElementById("testNotifBtn").onclick = () => {
@@ -862,7 +892,7 @@
     applyAppearance();
     window.MenuMusic.init(state.musicEnabled);
     renderHeader();
-    renderRankBanner();
+    renderRoadTab();
     renderLessons();
     initSentenceBuilder();
     renderAlphabetAndDict();

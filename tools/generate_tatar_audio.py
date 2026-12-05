@@ -81,7 +81,7 @@ def synth_loud_mp3(text: str, out_mp3: Path, rhvoice_bin: str, ffmpeg_bin: str) 
         # Добавляем точку в конце, чтобы интонация была ровной и короткие слова не проглатывались
         spoken = text if text.endswith(("!", "?", ".")) else (text + ".")
         proc = subprocess.run(
-            [rhvoice_bin, "-p", "talgat", "-r", "-15", "-v", "100", "-o", str(wav_path)],
+            [rhvoice_bin, "-p", "talgat", "-r", "-38", "-v", "100", "-o", str(wav_path)],
             input=spoken.encode("utf-8"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -93,7 +93,7 @@ def synth_loud_mp3(text: str, out_mp3: Path, rhvoice_bin: str, ffmpeg_bin: str) 
         if ffmpeg_bin:
             # 1) highpass убирает бубнёж, 2) dynaudnorm выравнивает громкость, 3) volume=1.45 делает голос громким,
             # 4) adelay + apad гарантируют, что Android MediaPlayer не «съест» короткие слова типа «өй» или «су»!
-            af = "highpass=f=85,treble=g=2.5:f=3200,dynaudnorm=p=0.95:m=15:s=5,volume=1.45,adelay=45|45,apad=pad_dur=0.18"
+            af = "atempo=0.92,highpass=f=85,treble=g=2.5:f=3200,dynaudnorm=p=0.95:m=15:s=5,volume=1.45,adelay=55|55,apad=pad_dur=0.22"
             ff = subprocess.run(
                 [
                     ffmpeg_bin, "-y", "-i", str(wav_path),
@@ -119,7 +119,7 @@ def synth_loud_mp3(text: str, out_mp3: Path, rhvoice_bin: str, ffmpeg_bin: str) 
 def main():
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     phrases = collect_phrases()
-    print(f"Found {len(phrases)} unique Tatar words/phrases (48 lessons + alphabet + sentence builder).")
+    print(f"Found {len(phrases)} unique Tatar words/phrases (75 lessons + alphabet + sentence builder).")
 
     rhvoice_bin = shutil.which("RHVoice-test") or shutil.which("rhvoice-test")
     ffmpeg_bin = shutil.which("ffmpeg")

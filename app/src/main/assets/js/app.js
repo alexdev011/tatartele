@@ -1,5 +1,13 @@
 (function () {
-  const STORAGE_KEY = "tatartele_state_v2";
+  const STORAGE_KEY = "tatartele_state_v3";
+
+  const ICON_SPEAKER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
+  const ICON_SLOW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`;
+  const ICON_PLAY = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+  const ICON_LOCK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+  const ICON_CHECK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+  const ICON_SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+  const ICON_MOON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
 
   const defaultState = {
     xp: 0,
@@ -10,6 +18,7 @@
     reminderEnabled: true,
     reminderTime: "19:00",
     freeMode: false,
+    darkTheme: false,
     myNotes: []
   };
 
@@ -31,6 +40,16 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     renderHeader();
     renderProgressTab();
+  }
+
+  function applyTheme(isDark) {
+    state.darkTheme = !!isDark;
+    document.documentElement.setAttribute("data-theme", state.darkTheme ? "dark" : "light");
+    const btn = document.getElementById("themeToggleBtn");
+    if (btn) btn.innerHTML = state.darkTheme ? ICON_SUN : ICON_MOON;
+    const sw = document.getElementById("darkThemeToggle");
+    if (sw) sw.checked = state.darkTheme;
+    window.AppBridge.setDarkTheme(state.darkTheme);
   }
 
   function syncReminderNative() {
@@ -58,8 +77,7 @@
     const done = new Set(state.completedLessons);
     let current = "A0";
     for (const group of window.TATAR_COURSE) {
-      const allDone = group.lessons.every(l => done.has(l.id));
-      if (allDone) {
+      if (group.lessons.every(l => done.has(l.id))) {
         current = group.level;
       } else {
         break;
@@ -73,7 +91,7 @@
     const overlay = document.getElementById("onboardingOverlay");
     if (state.onboardingDone) {
       setTimeout(() => {
-        window.Mascot.say("Сәлам! Рад снова тебя видеть. Продолжим?", "happy", 4000);
+        window.Mascot.say("Сәлам! Рад снова тебя видеть. Продолжим?", "happy", 3800);
       }, 600);
       return;
     }
@@ -102,7 +120,7 @@
       window.AppBridge.requestNotificationPermission();
       syncReminderNative();
       overlay.classList.remove("open");
-      window.Mascot.say(`Договорились! Буду напоминать каждый день в ${state.reminderTime}. Начнём с первого урока!`, "happy", 5000);
+      window.Mascot.say(`Договорились! Буду напоминать каждый день в ${state.reminderTime}.`, "happy", 4600);
     };
 
     document.getElementById("onbSkipBtn").onclick = () => {
@@ -111,7 +129,7 @@
       saveState();
       syncReminderNative();
       overlay.classList.remove("open");
-      window.Mascot.say("Хорошо! Напоминания всегда можно включить во вкладке «Прогресс».", "neutral", 4500);
+      window.Mascot.say("Хорошо. Напоминания всегда можно включить во вкладке «Прогресс».", "neutral", 4200);
     };
   }
 
@@ -119,7 +137,7 @@
   function renderHeader() {
     document.getElementById("xpVal").textContent = state.xp;
     document.getElementById("streakVal").textContent = state.streak;
-    document.getElementById("levelSub").textContent = "Уровень: " + computeCEFR() + " • Оффлайн";
+    document.getElementById("levelSub").textContent = "Уровень " + computeCEFR() + " • Оффлайн";
   }
 
   // ---------- RENDER LESSONS TAB ----------
@@ -134,7 +152,7 @@
       hdr.className = "level-header";
       hdr.innerHTML = `
         <div>
-          <div style="font-weight:800;font-size:15px;">${group.title}</div>
+          <div class="level-title">${group.title}</div>
           <div class="muted" style="font-size:12px;">${group.subtitle}</div>
         </div>
         <span class="level-badge">${group.level}</span>
@@ -150,16 +168,16 @@
         const el = document.createElement("div");
         el.className = "lesson-item" + (isDone ? " done" : "") + (!unlocked ? " locked" : "");
         el.innerHTML = `
-          <div class="lesson-num">${isDone ? "✓" : idx + 1}</div>
+          <div class="lesson-num">${isDone ? ICON_CHECK : idx + 1}</div>
           <div class="lesson-info">
             <div class="lesson-title">${lesson.title}</div>
             <div class="lesson-desc">${lesson.desc}</div>
           </div>
-          <div style="font-size:18px;">${unlocked ? "▶" : "🔒"}</div>
+          <div class="lesson-status-icon">${unlocked ? ICON_PLAY : ICON_LOCK}</div>
         `;
         el.addEventListener("click", () => {
           if (!unlocked) {
-            window.Mascot.say("Сначала пройди предыдущий урок (или включи «Свободный доступ» в Прогрессе).", "thinking");
+            window.Mascot.say("Сначала пройди предыдущий урок или включи «Свободный доступ» в Прогрессе.", "thinking");
             return;
           }
           startLesson(lesson);
@@ -180,7 +198,7 @@
     ];
     currentStepIdx = 0;
     document.getElementById("lessonScreen").classList.add("open");
-    window.Mascot.setEmotion("thinking", 2200);
+    window.Mascot.setEmotion("thinking", 2000);
     renderLessonStep();
   }
 
@@ -189,6 +207,11 @@
     activeLesson = null;
     window.Mascot.setEmotion("neutral");
   }
+
+  window.refreshAudioStatus = function () {
+    const el = document.getElementById("audioStatusText");
+    if (el) el.textContent = window.AppBridge.getAudioStatusText();
+  };
 
   window.handleAndroidBack = function () {
     const screen = document.getElementById("lessonScreen");
@@ -201,23 +224,23 @@
 
   function renderLessonStep() {
     const step = lessonSteps[currentStepIdx];
-    const pct = Math.round(((currentStepIdx) / lessonSteps.length) * 100);
+    const pct = Math.round((currentStepIdx / lessonSteps.length) * 100);
     document.getElementById("lessonProgress").style.width = pct + "%";
     const body = document.getElementById("lessonBody");
     body.innerHTML = "";
 
     if (step.type === "theory") {
       body.innerHTML = `
-        <span class="step-tag">Шаг 1 • Объяснение с нуля</span>
+        <span class="step-tag">Шаг 1 • Объяснение</span>
         <div class="card">
           <h2>${step.title}</h2>
-          <p style="font-size:15px;line-height:1.6;">${step.data}</p>
+          <p style="font-size:15px;line-height:1.6;margin:8px 0 0;">${step.data}</p>
         </div>
-        <button class="btn" id="nextStepBtn">Понятно, идём к словам →</button>
+        <button class="btn" id="nextStepBtn">Перейти к словам</button>
       `;
       document.getElementById("nextStepBtn").onclick = nextStep;
     } else if (step.type === "words") {
-      body.innerHTML = `<span class="step-tag">Шаг 2 • Новые слова и озвучка</span>`;
+      body.innerHTML = `<span class="step-tag">Шаг 2 • Слова и произношение</span>`;
       step.data.forEach(w => {
         const row = document.createElement("div");
         row.className = "word-row";
@@ -228,8 +251,8 @@
             <div class="word-ru">${w.ru}</div>
           </div>
           <div class="audio-btns">
-            <button class="btn btn-secondary btn-small">🔊</button>
-            <button class="btn btn-secondary btn-small">🐢</button>
+            <button class="btn btn-secondary btn-small" title="Озвучить">${ICON_SPEAKER}</button>
+            <button class="btn btn-secondary btn-small" title="Медленно">${ICON_SLOW}</button>
           </div>
         `;
         const btns = row.querySelectorAll("button");
@@ -239,7 +262,7 @@
       });
       const next = document.createElement("button");
       next.className = "btn";
-      next.textContent = "Закрепить на практике →";
+      next.textContent = "Закрепить на практике";
       next.onclick = nextStep;
       body.appendChild(next);
     } else if (step.type === "quiz") {
@@ -249,7 +272,7 @@
         <div class="card"><h3>${q.q}</h3></div>
         <div id="quizOpts"></div>
         <div id="fbBox" class="feedback-box"></div>
-        <button class="btn" id="nextStepBtn" style="display:none;margin-top:12px;">Дальше →</button>
+        <button class="btn" id="nextStepBtn" style="display:none;margin-top:12px;">Дальше</button>
       `;
       const box = document.getElementById("quizOpts");
       let answered = false;
@@ -285,16 +308,16 @@
       const s = step.data;
       const chosen = [];
       body.innerHTML = `
-        <span class="step-tag">Шаг 4 • Собери предложение</span>
+        <span class="step-tag">Шаг 4 • Сборка предложения</span>
         <div class="card">
           <div class="muted">Переведи на татарский:</div>
           <h2 style="margin-top:6px;">${s.ru}</h2>
         </div>
         <div class="answer-zone" id="ansZone"></div>
         <div class="chips-pool" id="chipsPool"></div>
-        <button class="btn" id="checkSentBtn">Проверить предложение</button>
+        <button class="btn" id="checkSentBtn">Проверить</button>
         <div id="fbBox" class="feedback-box"></div>
-        <button class="btn" id="nextStepBtn" style="display:none;margin-top:12px;">Дальше →</button>
+        <button class="btn" id="nextStepBtn" style="display:none;margin-top:12px;">Дальше</button>
       `;
 
       const ansZone = document.getElementById("ansZone");
@@ -342,7 +365,7 @@
           document.getElementById("nextStepBtn").style.display = "inline-flex";
         } else {
           fb.className = "feedback-box err";
-          fb.textContent = "Пока не совсем так. Подсказка: правильный порядок — «" + targetStr + "».";
+          fb.textContent = "Подсказка: правильный порядок — «" + targetStr + "».";
           window.AppBridge.sfxErr();
           window.Mascot.encourage();
         }
@@ -369,15 +392,15 @@
     saveState();
     renderLessons();
     window.AppBridge.sfxWin();
-    window.Mascot.proud("Афәрин! Урок пройден — твой уровень растёт!");
+    window.Mascot.proud("Афәрин! Урок пройден — твой уровень растёт.");
 
     document.getElementById("lessonProgress").style.width = "100%";
     document.getElementById("lessonBody").innerHTML = `
       <div class="card" style="text-align:center;padding:28px 16px;">
-        <img src="img/mascot_proud.svg" alt="Молодец" style="width:110px;height:130px;object-fit:contain;" />
-        <h2>Урок завершён!</h2>
+        <img src="img/mascot_proud.svg" alt="Молодец" style="width:105px;height:135px;object-fit:contain;" />
+        <h2>Урок завершён</h2>
         <p class="muted">Ты стал ещё ближе к свободному владению татарским языком.</p>
-        <div style="font-weight:800;color:var(--primary);font-size:18px;margin:12px 0;">Всего опыта: ${state.xp} XP</div>
+        <div style="font-weight:800;color:var(--primary);font-size:17px;margin:12px 0;">Всего опыта: ${state.xp} XP</div>
         <button class="btn" id="doneLessonBtn">Вернуться к урокам</button>
       </div>
     `;
@@ -438,7 +461,7 @@
       input.value = "";
       saveState();
       renderNotes();
-      window.Mascot.say("Фраза сохранена в твоём блокноте!", "happy");
+      window.Mascot.say("Фраза сохранена в блокноте.", "happy");
     };
     renderNotes();
   }
@@ -446,13 +469,13 @@
   function renderNotes() {
     const list = document.getElementById("myNotesList");
     if (!state.myNotes.length) {
-      list.innerHTML = `<div class="muted">Пока нет сохранённых фраз. Попробуй написать простую мысль на татарском выше!</div>`;
+      list.innerHTML = `<div class="muted">Пока нет сохранённых фраз. Попробуй написать простую мысль на татарском выше.</div>`;
       return;
     }
     list.innerHTML = state.myNotes.map(n => `
       <div class="word-row">
         <div class="word-tt" style="font-size:15px;">${n}</div>
-        <button class="btn btn-secondary btn-small" onclick="window.AppBridge.speak('${n.replace(/'/g, "")}', '${n.replace(/'/g, "")}', false)">🔊</button>
+        <button class="btn btn-secondary btn-small" onclick="window.AppBridge.speak('${n.replace(/'/g, "")}', '${n.replace(/'/g, "")}', false)">${ICON_SPEAKER}</button>
       </div>
     `).join("");
   }
@@ -493,7 +516,7 @@
               <div class="word-tt">${w.tt}</div>
               <div class="word-ph">[${w.ph}] • ${w.ru}</div>
             </div>
-            <button class="btn btn-secondary btn-small">🔊</button>
+            <button class="btn btn-secondary btn-small">${ICON_SPEAKER}</button>
           `;
           row.querySelector("button").onclick = () => window.AppBridge.speak(w.tt, w.ph, false);
           dictRoot.appendChild(row);
@@ -503,7 +526,7 @@
     drawDict();
   }
 
-  // ---------- PROGRESS & REMINDERS TAB ----------
+  // ---------- PROGRESS & SETTINGS TAB ----------
   function renderProgressTab() {
     const total = getAllLessonsFlat().length;
     const done = state.completedLessons.length;
@@ -513,17 +536,28 @@
 
     const levels = ["A0", "A1", "A2", "B1", "B2", "C1"];
     const curIdx = levels.indexOf(computeCEFR());
-    const track = document.getElementById("cefrTrack");
-    track.innerHTML = levels.map((lv, i) => `
+    document.getElementById("cefrTrack").innerHTML = levels.map((lv, i) => `
       <div class="cefr-pill ${i <= curIdx ? "reached" : ""}">${lv}</div>
     `).join("");
 
     document.getElementById("remToggle").checked = state.reminderEnabled;
     document.getElementById("remTime").value = state.reminderTime;
     document.getElementById("freeModeToggle").checked = state.freeMode;
+    document.getElementById("darkThemeToggle").checked = state.darkTheme;
+    if (window.refreshAudioStatus) window.refreshAudioStatus();
   }
 
   function initSettings() {
+    document.getElementById("themeToggleBtn").onclick = () => {
+      applyTheme(!state.darkTheme);
+      saveState();
+    };
+
+    document.getElementById("darkThemeToggle").onchange = (e) => {
+      applyTheme(e.target.checked);
+      saveState();
+    };
+
     document.getElementById("remToggle").onchange = (e) => {
       state.reminderEnabled = e.target.checked;
       saveState();
@@ -531,7 +565,7 @@
       syncReminderNative();
       window.Mascot.say(
         state.reminderEnabled
-          ? `Отлично! Буду напоминать каждый день в ${state.reminderTime}.`
+          ? `Буду напоминать каждый день в ${state.reminderTime}.`
           : "Ежедневные напоминания отключены.",
         state.reminderEnabled ? "happy" : "neutral"
       );
@@ -547,7 +581,7 @@
     document.getElementById("testNotifBtn").onclick = () => {
       const ok = window.AppBridge.testNotification();
       if (!ok) {
-        window.Mascot.say("В Android-приложении здесь придёт системное пуш-уведомление!", "happy");
+        window.Mascot.say("На Android здесь придёт системное уведомление.", "happy");
       }
     };
 
@@ -577,6 +611,7 @@
 
   // ---------- BOOT ----------
   document.addEventListener("DOMContentLoaded", () => {
+    applyTheme(state.darkTheme);
     renderHeader();
     renderLessons();
     initSentenceBuilder();

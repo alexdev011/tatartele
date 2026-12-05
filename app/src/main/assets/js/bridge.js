@@ -1,5 +1,6 @@
 window.AppBridge = (function () {
   let audioCtx = null;
+  let currentAudio = null;
 
   function ensureAudioCtx() {
     if (!audioCtx) {
@@ -19,7 +20,7 @@ window.AppBridge = (function () {
       const gain = audioCtx.createGain();
       osc.type = type;
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -28,7 +29,21 @@ window.AppBridge = (function () {
     } catch (_) {}
   }
 
-  function speak(tatarText, phoneticText, slow = false) {
+  function fnv1aHex(text) {
+    const norm = (text || "").trim().toLowerCase().replace(/\s+/g, " ");
+    let h = 0x811c9dc5;
+    for (let i = 0; i < norm.length; i++) {
+      h ^= norm.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return "t_" + h.toString(16).padStart(8, "0");
+  }
+
+  function hasEmbeddedRHVoice() {
+    return !!(window.AndroidBridge && typeof window.AndroidBridge.hasEmbeddedRHVoice === 'function' && window.AndroidBridge.hasEmbeddedRHVoice());
+  }
+
+  function speakNative(tatarText, phoneticText, slow) {
     const cleanPhonetic = (phoneticText || tatarText).replace(/[\[\]\/]/g, '');
     if (window.AndroidBridge && typeof window.AndroidBridge.speak === 'function') {
       window.AndroidBridge.speak(tatarText, cleanPhonetic, !!slow);
@@ -43,6 +58,55 @@ window.AppBridge = (function () {
         window.speechSynthesis.speak(u);
       }, 40);
     }
+  }
+
+  function speak(tatarText, phoneticText, slow = false) {
+    if (currentAudio) {
+      try {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      } catch (_) {}
+      currentAudio = null;
+    }
+
+    // 1. Если в APK активен нативный встроенный RHVoice (Talgat) — синтезируем им ЛЮБОЙ текст
+    if (hasEmbeddedRHVoice()) {
+      speakNative(tatarText, phoneticText, slow);
+      return;
+    }
+
+    // 2. Иначе проигрываем вшитый в APK татарский OGG-файл (сгенерированный RHVoice Talgat)
+    const manifest = window.AUDIO_MANIFEST || {};
+    const key = fnv1aHex(tatarText);
+    const localSrc = manifest[key];
+    if (localSrc) {
+      try {
+        const audio = new Audio(localSrc);
+        audio.playbackRate = slow ? 0.72 : 1.0;
+        audio.onerror = () => speakNative(tatarText, phoneticText, slow);
+        currentAudio = audio;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => speakNative(tatarText, phoneticText, slow));
+        }
+        return;
+      } catch (_) {}
+    }
+
+    // 3. Резерв
+    speakNative(tatarText, phoneticText, slow);
+  }
+
+  function getAudioStatusText() {
+    const embedded = hasEmbeddedRHVoice();
+    const count = Object.keys(window.AUDIO_MANIFEST || {}).length;
+    if (embedded) {
+      return "Встроенный движок RHVoice (Talgat) активен — озвучивает любые татарские слова и фразы полностью оффлайн.";
+    }
+    if (count > 0) {
+      return `Встроенная татарская озвучка RHVoice (${count} записей внутри APK, полностью оффлайн).`;
+    }
+    return "Озвучка подключится автоматически при сборке APK через GitHub Actions.";
   }
 
   function scheduleReminder(hour, minute, enabled) {
@@ -65,13 +129,21 @@ window.AppBridge = (function () {
     return false;
   }
 
+  function setDarkTheme(isDark) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.setDarkTheme === 'function') {
+      window.AndroidBridge.setDarkTheme(!!isDark);
+    }
+  }
+
   return {
     speak,
+    getAudioStatusText,
     scheduleReminder,
     requestNotificationPermission,
     testNotification,
-    sfxOk() { playTone(587, 0.12); setTimeout(() => playTone(880, 0.2), 90); },
-    sfxErr() { playTone(220, 0.22, 'triangle'); },
-    sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.18), i * 80)); }
+    setDarkTheme,
+    sfxOk() { playTone(587, 0.11); setTimeout(() => playTone(880, 0.18), 85); },
+    sfxErr() { playTone(220, 0.2, 'triangle'); },
+    sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.16), i * 75)); }
   };
 })();

@@ -1,4 +1,4 @@
-name: Build TatarTele Android APK
+name: Build TatarTele Android APK (Embedded RHVoice)
 
 on:
   push:
@@ -17,6 +17,41 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Install build tools, RHVoice Tatar & ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y scons pkg-config rhvoice rhvoice-tatar ffmpeg
+
+      - name: Build and embed native RHVoice Android engine (rhvoice-core + Tatar + Talgat)
+        continue-on-error: true
+        run: |
+          set -e
+          git clone --depth 1 --recurse-submodules https://github.com/RHVoice/RHVoice.git /tmp/RHVoice
+          cd /tmp/RHVoice
+          chmod +x gradlew || true
+          if [ -f gradlew ]; then
+            ./gradlew :rhvoice-core:assembleRelease || true
+          fi
+          AAR_PATH=$(find /tmp/RHVoice -name "*rhvoice-core*release*.aar" | head -n 1)
+          if [ -n "$AAR_PATH" ]; then
+            cp "$AAR_PATH" "$GITHUB_WORKSPACE/app/libs/rhvoice-core.aar"
+            mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets/rhvoice/languages"
+            mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets/rhvoice/voices"
+            if [ -d /usr/share/RHVoice/languages/Tatar ]; then
+              cp -r /usr/share/RHVoice/languages/Tatar "$GITHUB_WORKSPACE/app/src/main/assets/rhvoice/languages/"
+            fi
+            if [ -d /usr/share/RHVoice/voices/talgat ]; then
+              cp -r /usr/share/RHVoice/voices/talgat "$GITHUB_WORKSPACE/app/src/main/assets/rhvoice/voices/"
+            fi
+            echo "Embedded native RHVoice AAR + Tatar/Talgat data!"
+          else
+            echo "RHVoice AAR not produced; will rely on pre-generated RHVoice OGG audio."
+          fi
+
+      - name: Generate offline RHVoice OGG audio (lessons + alphabet + all 400 sentence builder combos)
+        continue-on-error: true
+        run: python3 tools/generate_tatar_audio.py
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

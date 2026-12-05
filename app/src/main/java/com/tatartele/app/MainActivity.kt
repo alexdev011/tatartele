@@ -3,6 +3,7 @@ package com.tatartele.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -15,6 +16,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -25,14 +27,27 @@ import java.util.concurrent.TimeUnit
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var webView: WebView
+    private lateinit var embeddedRHVoice: EmbeddedRHVoice
     private var tts: TextToSpeech? = null
     private var ttsReady = false
-    private var hasTatarVoice = false
+    private var hasSystemTatarVoice = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Запускаем встроенный прямо в APK движок RHVoice (татарский голос Talgat)
+        embeddedRHVoice = EmbeddedRHVoice(this)
+        embeddedRHVoice.initAsync {
+            runOnUiThread {
+                webView.evaluateJavascript(
+                    "if (window.refreshAudioStatus) window.refreshAudioStatus();",
+                    null
+                )
+            }
+        }
+
+        // Резервный системный TTS (только если не сработал встроенный RHVoice и нет OGG)
         tts = TextToSpeech(this, this)
 
         webView = WebView(this)
@@ -50,6 +65,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
         webView.loadUrl("file:///android_asset/index.html")
 
+        applySystemBarTheme(false)
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 webView.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : false") { result ->
@@ -65,14 +82,24 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         })
     }
 
+    private fun applySystemBarTheme(isDark: Boolean) {
+        val statusColor = if (isDark) Color.parseColor("#111615") else Color.parseColor("#F7F5F0")
+        val navColor = if (isDark) Color.parseColor("#181F1D") else Color.parseColor("#FFFFFF")
+        window.statusBarColor = statusColor
+        window.navigationBarColor = navColor
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !isDark
+        controller.isAppearanceLightNavigationBars = !isDark
+    }
+
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val ttRes = tts?.isLanguageAvailable(Locale("tt", "RU")) ?: TextToSpeech.LANG_NOT_SUPPORTED
             if (ttRes >= TextToSpeech.LANG_AVAILABLE) {
-                hasTatarVoice = true
+                hasSystemTatarVoice = true
                 tts?.language = Locale("tt", "RU")
             } else {
-                hasTatarVoice = false
+                hasSystemTatarVoice = false
                 tts?.language = Locale("ru", "RU")
             }
             ttsReady = true
@@ -127,11 +154,26 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     inner class AndroidBridge {
         @JavascriptInterface
         fun speak(tatarText: String, phoneticText: String, slow: Boolean) {
+            // 1. Приоритет: встроенный прямо в APK движок RHVoice (работает для ЛЮБОГО татарского текста)
+            if (embeddedRHVoice.isReady() && embeddedRHVoice.speak(tatarText, slow)) {
+                return
+            }
+            // 2. Резерв: системный Android TTS
             if (!ttsReady) return
             val rate = if (slow) 0.62f else 0.92f
             tts?.setSpeechRate(rate)
-            val textToSpeak = if (hasTatarVoice) tatarText else phoneticText
+            val textToSpeak = if (hasSystemTatarVoice) tatarText else phoneticText
             tts?.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, null, "tatar_tts")
+        }
+
+        @JavascriptInterface
+        fun hasEmbeddedRHVoice(): Boolean {
+            return embeddedRHVoice.isReady()
+        }
+
+        @JavascriptInterface
+        fun hasTatarTTS(): Boolean {
+            return embeddedRHVoice.isReady() || hasSystemTatarVoice
         }
 
         @JavascriptInterface
@@ -143,7 +185,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun testNotification() {
             ReminderWorker.showNotification(
                 applicationContext,
-                "Сәлам! Уведомления настроены. Я буду напоминать тебе каждый день!"
+                "Сәлам! Уведомления настроены. Я буду напоминать тебе каждый день."
             )
         }
 
@@ -151,9 +193,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun requestNotificationPermission() {
             runOnUiThread { requestNotificationPermissionIfNeeded() }
         }
+
+        @JavascriptInterface
+        fun setDarkTheme(isDark: Boolean) {
+            runOnUiThread { applySystemBarTheme(isDark) }
+        }
     }
 
     override fun onDestroy() {
+        embeddedRHVoice.shutdown()
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()

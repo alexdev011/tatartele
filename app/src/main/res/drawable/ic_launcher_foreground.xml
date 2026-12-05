@@ -3,18 +3,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Минималистичный силуэт татарина в тюбетейке -->
     <path
-        android:fillColor="#99F6E4"
-        android:pathData="M34,42 C36,28 72,28 74,42 L76,48 L32,48 Z" />
+        android:fillColor="#143A2F"
+        android:pathData="M34,42 C36,27 72,27 74,42 L76,47 L32,47 Z" />
     <path
-        android:fillColor="#FBBF24"
-        android:pathData="M32,44 L76,44 L76,48 L32,48 Z" />
+        android:fillColor="#DCA056"
+        android:pathData="M32,42 L76,42 L76,46 L32,46 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M36,48 C36,68 44,78 54,78 C64,78 72,68 72,48 Z" />
+        android:fillColor="#F5DEC9"
+        android:pathData="M36,47 C36,68 44,79 54,79 C64,79 72,68 72,47 Z" />
     <path
-        android:strokeColor="#0F766E"
-        android:strokeWidth="3"
+        android:strokeColor="#2A2421"
+        android:strokeWidth="2.8"
         android:strokeLineCap="round"
-        android:pathData="M44,58 Q47,55 50,58 M58,58 Q61,55 64,58 M48,68 Q54,72 60,68" />
+        android:pathData="M43,58 Q47,54 51,58 M57,58 Q61,54 65,58 M49,68 Q54,72 59,68" />
 </vector>

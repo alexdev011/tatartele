@@ -1,4 +1,4 @@
-name: Build TatarTele Android APK (Loud Tatar Audio + Embedded RHVoice)
+name: Build TatarTele Android APK (v8)
 
 on:
   push:
@@ -18,12 +18,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install RHVoice Tatar, ffmpeg & LAME MP3 encoder
+      - name: Install RHVoice Tatar & ffmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y scons pkg-config rhvoice rhvoice-tatar ffmpeg
 
-      - name: Generate loud, crystal-clear Tatar MP3 audio (all 48 lessons + dictionary + alphabet + builder)
+      - name: Generate slow, clear Tatar MP3 audio (all 75 lessons + alphabet + builder)
         run: python3 tools/generate_tatar_audio.py
 
       - name: Build and embed native RHVoice Android engine for custom phrases

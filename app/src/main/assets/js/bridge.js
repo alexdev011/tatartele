@@ -50,7 +50,7 @@ window.AppBridge = (function () {
       setTimeout(() => {
         const u = new SpeechSynthesisUtterance(cleanPhonetic);
         u.lang = 'ru-RU';
-        u.rate = slow ? 0.65 : 0.90;
+        u.rate = slow ? 0.48 : 0.70;
         u.volume = 1.0;
         window.speechSynthesis.speak(u);
       }, 30);
@@ -81,7 +81,7 @@ window.AppBridge = (function () {
       try {
         const audio = new Audio(localSrc);
         audio.volume = 1.0;
-        audio.playbackRate = slow ? 0.75 : 1.0;
+        audio.playbackRate = slow ? 0.60 : 0.82;
         audio.onerror = () => speakNativeTTS(tatarText, phoneticText, slow);
         currentAudio = audio;
         const p = audio.play();
@@ -131,6 +131,21 @@ window.AppBridge = (function () {
     return false;
   }
 
+  function syncWidgetData(cefr, currentLesson, totalLessons, completedLessons, lessonTitle, streak, studyMinutesTotal, xp) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.syncWidgetData === 'function') {
+      window.AndroidBridge.syncWidgetData(
+        String(cefr),
+        Number(currentLesson),
+        Number(totalLessons),
+        Number(completedLessons),
+        String(lessonTitle),
+        Number(streak),
+        Number(studyMinutesTotal),
+        Number(xp)
+      );
+    }
+  }
+
   function setDarkTheme(isDark) {
     if (window.AndroidBridge && typeof window.AndroidBridge.setDarkTheme === 'function') {
       window.AndroidBridge.setDarkTheme(!!isDark);
@@ -143,6 +158,7 @@ window.AppBridge = (function () {
     scheduleReminder,
     requestNotificationPermission,
     testNotification,
+    syncWidgetData,
     setDarkTheme,
     sfxOk() { playTone(587, 0.11); setTimeout(() => playTone(880, 0.18), 85); },
     sfxErr() { playTone(220, 0.2, 'triangle'); },

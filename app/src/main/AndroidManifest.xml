@@ -23,5 +23,31 @@
             </intent-filter>
         </activity>
 
+        <!-- Виджет 4x2: Уровень, текущий урок, прогресс и время занятий -->
+        <receiver
+            android:name=".TatarProgressWidgetProvider"
+            android:exported="true"
+            android:label="Татарский • Прогресс">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_progress_info" />
+        </receiver>
+
+        <!-- Виджет 2x2: Компактная карточка -->
+        <receiver
+            android:name=".TatarMiniWidgetProvider"
+            android:exported="true"
+            android:label="Татарский • Мини">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_mini_info" />
+        </receiver>
+
     </application>
 </manifest>

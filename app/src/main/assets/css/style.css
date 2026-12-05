@@ -18,11 +18,13 @@
   --err-bg: #FFFBEB;
 }
 
+/* ===== LIGHT MODE PALETTES ===== */
 [data-palette="gold"] {
   --primary: #B45309;
   --primary-light: #F59E0B;
   --primary-container: #FEF3C7;
   --on-primary-container: #92400E;
+  --bg: #FFFDF7;
 }
 
 [data-palette="kazan"] {
@@ -30,8 +32,34 @@
   --primary-light: #3B82F6;
   --primary-container: #DBEAFE;
   --on-primary-container: #1E40AF;
+  --bg: #F5F9FF;
 }
 
+[data-palette="sunset"] {
+  --primary: #7C3AED;
+  --primary-light: #A78BFA;
+  --primary-container: #EDE9FE;
+  --on-primary-container: #5B21B6;
+  --bg: #FAF8FF;
+}
+
+[data-palette="forest"] {
+  --primary: #15803D;
+  --primary-light: #22C55E;
+  --primary-container: #DCFCE7;
+  --on-primary-container: #166534;
+  --bg: #F6FBF7;
+}
+
+[data-palette="terracotta"] {
+  --primary: #C2410C;
+  --primary-light: #F97316;
+  --primary-container: #FFEDD5;
+  --on-primary-container: #9A3412;
+  --bg: #FFF9F5;
+}
+
+/* ===== DARK MODE BASE ===== */
 [data-theme="dark"] {
   --bg: #0F172A;
   --surface: #1E293B;
@@ -50,6 +78,72 @@
   --ok-bg: #134E4A;
   --err: #FBBF24;
   --err-bg: #451A03;
+}
+
+/* ===== DARK MODE + ALL PALETTES (Higher specificity so themes WORK in Dark Mode!) ===== */
+[data-theme="dark"][data-palette="gold"] {
+  --bg: #18130B;
+  --surface: #261E12;
+  --surface-variant: #342918;
+  --border: #4A3920;
+  --primary: #F59E0B;
+  --primary-light: #FBBF24;
+  --primary-container: #452806;
+  --on-primary-container: #FDE68A;
+  --ok: #FBBF24;
+  --ok-bg: #452806;
+}
+
+[data-theme="dark"][data-palette="kazan"] {
+  --bg: #0B1220;
+  --surface: #142038;
+  --surface-variant: #1D2D4D;
+  --border: #2B406B;
+  --primary: #3B82F6;
+  --primary-light: #60A5FA;
+  --primary-container: #172E5A;
+  --on-primary-container: #BFDBFE;
+  --ok: #60A5FA;
+  --ok-bg: #172E5A;
+}
+
+[data-theme="dark"][data-palette="sunset"] {
+  --bg: #130E1F;
+  --surface: #201833;
+  --surface-variant: #2D2247;
+  --border: #433269;
+  --primary: #A78BFA;
+  --primary-light: #C4B5FD;
+  --primary-container: #311F59;
+  --on-primary-container: #EDE9FE;
+  --ok: #C4B5FD;
+  --ok-bg: #311F59;
+}
+
+[data-theme="dark"][data-palette="forest"] {
+  --bg: #0B1710;
+  --surface: #13261B;
+  --surface-variant: #1C3627;
+  --border: #284D38;
+  --primary: #22C55E;
+  --primary-light: #4ADE80;
+  --primary-container: #143A22;
+  --on-primary-container: #BBF7D0;
+  --ok: #4ADE80;
+  --ok-bg: #143A22;
+}
+
+[data-theme="dark"][data-palette="terracotta"] {
+  --bg: #1A100C;
+  --surface: #291A14;
+  --surface-variant: #38241C;
+  --border: #523529;
+  --primary: #FB923C;
+  --primary-light: #FDBA74;
+  --primary-container: #4A2311;
+  --on-primary-container: #FFEDD5;
+  --ok: #FDBA74;
+  --ok-bg: #4A2311;
 }
 
 * {
@@ -250,7 +344,7 @@ body {
 /* Welcome Banner (exact Material You gradient card) */
 .hero-banner {
   border-radius: 24px;
-  background: linear-gradient(135deg, var(--primary), #0D5C56);
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
   padding: 16px;
   color: #FFFFFF;
   box-shadow: 0 6px 18px rgba(15, 118, 110, 0.2);

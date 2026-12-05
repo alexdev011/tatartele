@@ -128,11 +128,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             afd.close()
             mp.setVolume(1.0f, 1.0f)
             mp.prepare()
-            if (slow) {
-                try {
-                    mp.playbackParams = PlaybackParams().setSpeed(0.72f)
-                } catch (_: Throwable) {}
-            }
+            try {
+                mp.playbackParams = PlaybackParams().setSpeed(if (slow) 0.58f else 0.80f)
+            } catch (_: Throwable) {}
             mp.setOnCompletionListener {
                 try { it.release() } catch (_: Throwable) {}
                 if (mediaPlayer === it) mediaPlayer = null
@@ -217,7 +215,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 return
             }
             if (!ttsReady) return
-            val rate = if (slow) 0.52f else 0.74f
+            val rate = if (slow) 0.45f else 0.65f
             tts?.setSpeechRate(rate)
             val textToSpeak = if (hasSystemTatarVoice) tatarText else phoneticText
             val params = Bundle().apply {
@@ -248,6 +246,30 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun requestNotificationPermission() {
             runOnUiThread { requestNotificationPermissionIfNeeded() }
+        }
+
+        @JavascriptInterface
+        fun syncWidgetData(
+            cefr: String,
+            currentLesson: Int,
+            totalLessons: Int,
+            completedLessons: Int,
+            lessonTitle: String,
+            streak: Int,
+            studyMinutesTotal: Int,
+            xp: Int
+        ) {
+            WidgetStorage.save(
+                applicationContext,
+                cefr,
+                currentLesson,
+                totalLessons,
+                completedLessons,
+                lessonTitle,
+                streak,
+                studyMinutesTotal,
+                xp
+            )
         }
 
         @JavascriptInterface

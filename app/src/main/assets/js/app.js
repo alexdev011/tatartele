@@ -1,36 +1,42 @@
 (function () {
-  const STORAGE_KEY = "tatartele_state_v7";
+  const STORAGE_KEY = "tatartele_state_v8";
 
+  // Дорога наград (сундуки за пройденные уроки) — ТОЛЬКО эксклюзивные награды, которых нет в магазине XP!
   const ROAD_MILESTONES = [
-    { id: "r_1",  req: 1,  badge: "Старт",       title: "Стартовый сундук 🎁",       desc: "+50 XP за первый пройденный урок!",      xp: 50 },
-    { id: "r_6",  req: 6,  badge: "Половина A0", title: "Тюбетейка «Золотая Казань»",desc: "Новый стиль для твоего маскота + 60 XP", xp: 60, unlockHat: "gold" },
-    { id: "r_12", req: 12, badge: "Уровень A0",  title: "Сундук уровня A0 🏆",       desc: "+100 XP и доступ к Блиц-тренировке!",    xp: 100, unlockBlitz: true },
-    { id: "r_19", req: 19, badge: "Половина A1", title: "Тема «Золотая осень» 🎨",   desc: "Новая цветовая палитра + 80 XP",         xp: 80, unlockPalette: "gold" },
-    { id: "r_25", req: 25, badge: "Уровень A1",  title: "Сундук уровня A1 🏆",       desc: "+150 XP и тюбетейка «Бархатная бордо»",  xp: 150, unlockHat: "ruby" },
-    { id: "r_38", req: 38, badge: "Уровень A2",  title: "Сундук уровня A2 🏆",       desc: "+200 XP и тема «Синяя Волга» 🎨",        xp: 200, unlockPalette: "kazan" },
-    { id: "r_51", req: 51, badge: "Уровень B1",  title: "Сундук уровня B1 🏆",       desc: "+250 XP и тюбетейка «Небесно-синяя»",    xp: 250, unlockHat: "sky" },
-    { id: "r_63", req: 63, badge: "Уровень B2",  title: "Сундук уровня B2 🏆",       desc: "+300 XP и «Ночная королевская» тюбетейка",xp: 300, unlockHat: "royal" },
-    { id: "r_75", req: 75, badge: "Уровень C1",  title: "Главный сундук Мастера 👑", desc: "+500 XP и звание «Оста» — Мастер языка!", xp: 500 }
+    { id: "r_1",  req: 1,  badge: "Старт",      title: "Стартовый сундук 🎁",       desc: "+40 XP за первый пройденный урок!",           xp: 40 },
+    { id: "r_12", req: 12, badge: "Уровень A0", title: "Сундук уровня A0 🏆",       desc: "Тюбетейка «Золотая Казань» + Блиц-режим!",    xp: 80,  unlockHat: "gold",   unlockBlitz: true },
+    { id: "r_25", req: 25, badge: "Уровень A1", title: "Сундук уровня A1 🏆",       desc: "Тема «Золотая осень» + 120 XP",               xp: 120, unlockPalette: "gold" },
+    { id: "r_38", req: 38, badge: "Уровень A2", title: "Сундук уровня A2 🏆",       desc: "Тюбетейка «Бархатная бордо» + 150 XP",        xp: 150, unlockHat: "ruby" },
+    { id: "r_51", req: 51, badge: "Уровень B1", title: "Сундук уровня B1 🏆",       desc: "Тема «Синяя Волга» + 200 XP",                 xp: 200, unlockPalette: "kazan" },
+    { id: "r_63", req: 63, badge: "Уровень B2", title: "Сундук уровня B2 🏆",       desc: "Тюбетейка «Ночная королевская» + 250 XP",     xp: 250, unlockHat: "royal" },
+    { id: "r_75", req: 75, badge: "Уровень C1", title: "Главный сундук Мастера 👑", desc: "Тема «Фиолетовый закат» + 500 XP!",           xp: 500, unlockPalette: "sunset" }
   ];
 
+  // Тюбетейки: source = 'free' | 'xp' (только за опыт) | 'road' (только из сундука на Дороге!)
   const HATS = [
-    { id: "emerald", name: "Изумрудная",         cost: 0,   main: "#0F766E", trim: "#F59E0B" },
-    { id: "gold",    name: "Золотая Казань",     cost: 120, main: "#B45309", trim: "#FDE047" },
-    { id: "ruby",    name: "Бархатная бордо",    cost: 280, main: "#9F1239", trim: "#FBBF24" },
-    { id: "sky",     name: "Небесно-синяя",      cost: 500, main: "#1D4ED8", trim: "#93C5FD" },
-    { id: "royal",   name: "Ночная королевская", cost: 900, main: "#1E293B", trim: "#F59E0B" }
+    { id: "emerald", name: "Изумрудная",         source: "free", reqText: "Базовая",          main: "#0F766E", trim: "#F59E0B" },
+    { id: "sky",     name: "Небесно-синяя",      source: "xp",   cost: 150,                   main: "#1D4ED8", trim: "#93C5FD" },
+    { id: "mint",    name: "Степной ветер",      source: "xp",   cost: 350,                   main: "#0D9488", trim: "#FDE047" },
+    { id: "gold",    name: "Золотая Казань",     source: "road", reqText: "Сундук A0 (12 ур)",main: "#B45309", trim: "#FDE047" },
+    { id: "ruby",    name: "Бархатная бордо",    source: "road", reqText: "Сундук A2 (38 ур)",main: "#9F1239", trim: "#FBBF24" },
+    { id: "royal",   name: "Ночная королевская", source: "road", reqText: "Сундук B2 (63 ур)",main: "#1E293B", trim: "#F59E0B" }
   ];
 
+  // Цветовые темы (все работают и в светлом, и в тёмном режиме!)
   const PALETTES = [
-    { id: "default", name: "Изумрудная классика", cost: 0,   color: "#0F766E" },
-    { id: "gold",    name: "Золотая осень",       cost: 200, color: "#B45309" },
-    { id: "kazan",   name: "Синяя Волга",         cost: 400, color: "#1D4ED8" }
+    { id: "default",    name: "Изумрудная",      source: "free", reqText: "Базовая",          color: "#0F766E" },
+    { id: "forest",     name: "Лесной мох",      source: "xp",   cost: 180,                   color: "#15803D" },
+    { id: "terracotta", name: "Терракота",       source: "xp",   cost: 380,                   color: "#C2410C" },
+    { id: "gold",       name: "Золотая осень",   source: "road", reqText: "Сундук A1 (25 ур)",color: "#B45309" },
+    { id: "kazan",      name: "Синяя Волга",     source: "road", reqText: "Сундук B1 (51 ур)",color: "#1D4ED8" },
+    { id: "sunset",     name: "Фиолетовый закат",source: "road", reqText: "Сундук C1 (75 ур)",color: "#7C3AED" }
   ];
 
   const defaultState = {
     xp: 0,
     streak: 1,
     lastStudyDate: null,
+    studySecondsTotal: 0,
     completedLessons: [],
     claimedRewards: [],
     unlockedHats: ["emerald"],
@@ -56,11 +62,40 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("tatartele_state_v7");
       return raw ? Object.assign({}, defaultState, JSON.parse(raw)) : Object.assign({}, defaultState);
     } catch (_) {
       return Object.assign({}, defaultState);
     }
+  }
+
+  function formatStudyTime(totalSeconds) {
+    const mins = Math.floor((totalSeconds || 0) / 60);
+    if (mins < 60) return `${mins} мин`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m === 0 ? `${h} ч` : `${h} ч ${m} мин`;
+  }
+
+  function syncWidget() {
+    const flat = getAllLessonsFlat();
+    const total = flat.length;
+    const done = state.completedLessons.length;
+    const nextIdx = flat.findIndex(l => !state.completedLessons.includes(l.id));
+    const currentLessonNum = nextIdx === -1 ? total : (nextIdx + 1);
+    const currentLessonTitle = nextIdx === -1 ? "Все 75 уроков пройдены!" : flat[nextIdx].title;
+    const studyMins = Math.floor((state.studySecondsTotal || 0) / 60);
+
+    window.AppBridge.syncWidgetData(
+      computeCEFR(),
+      currentLessonNum,
+      total,
+      done,
+      currentLessonTitle,
+      state.streak,
+      studyMins,
+      state.xp
+    );
   }
 
   function saveState() {
@@ -68,6 +103,7 @@
     renderHeader();
     renderRoadTab();
     renderProgressTab();
+    syncWidget();
   }
 
   function applyAppearance() {
@@ -123,6 +159,19 @@
       }
     }
     return current;
+  }
+
+  // Трекер реального времени занятий (тикает каждые 15 секунд, пока приложение открыто)
+  function startStudyTimer() {
+    setInterval(() => {
+      if (document.hidden) return;
+      state.studySecondsTotal = (state.studySecondsTotal || 0) + 15;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (state.studySecondsTotal % 60 === 0) {
+        renderProgressTab();
+        syncWidget();
+      }
+    }, 15000);
   }
 
   // ---------- FIRST-LAUNCH ONBOARDING ----------
@@ -184,7 +233,7 @@
     document.getElementById("homeProgressPct").textContent = pct + "%";
   }
 
-  // ---------- TROPHY ROAD TAB (CLASH ROYALE STYLE) ----------
+  // ---------- TROPHY ROAD TAB ----------
   function renderRoadTab() {
     const done = state.completedLessons.length;
     const total = getAllLessonsFlat().length;
@@ -196,8 +245,8 @@
 
     const nextM = ROAD_MILESTONES.find(m => done < m.req);
     document.getElementById("roadSubText").textContent = nextM
-      ? `До следующего подарка «${nextM.title}» осталось уроков: ${nextM.req - done}`
-      : "Все подарки на Дороге наград открыты! Ты настоящий Мастер! 👑";
+      ? `До сундука «${nextM.title}» осталось уроков: ${nextM.req - done}`
+      : "Все сундуки на Дороге наград открыты! Ты настоящий Мастер! 👑";
 
     const box = document.getElementById("roadNodes");
     box.innerHTML = "";
@@ -250,10 +299,10 @@
     applyAppearance();
     saveState();
     window.AppBridge.sfxWin();
-    window.Mascot.proud(`Подарок получен: ${m.title}!`);
+    window.Mascot.proud(`Подарок открыт: ${m.title}!`);
   }
 
-  // ---------- LESSONS TAB (75 LESSONS) ----------
+  // ---------- LESSONS TAB ----------
   function renderLessons() {
     const root = document.getElementById("lessonsList");
     root.innerHTML = "";
@@ -512,7 +561,7 @@
     const done = state.completedLessons.length;
     const readyGift = ROAD_MILESTONES.find(m => done >= m.req && !state.claimedRewards.includes(m.id));
     if (readyGift) {
-      window.Mascot.proud(`Ура! На Дороге наград тебя ждёт подарок: «${readyGift.title}»!`);
+      window.Mascot.proud(`Ура! На Дороге наград тебя ждёт сундук: «${readyGift.title}»!`);
     } else {
       window.Mascot.proud();
     }
@@ -522,7 +571,7 @@
       <div class="card" style="text-align:center;padding:28px 16px;">
         <div style="font-size:48px;">🏆</div>
         <h2>Булдырдың! Урок завершён!</h2>
-        <p class="muted">${readyGift ? "На вкладке «Дорога» открылся новый подарок 🎁!" : "Полоска на Дороге наград продвинулась вперёд!"}</p>
+        <p class="muted">${readyGift ? "На вкладке «Дорога» открылся новый сундук 🎁!" : "Полоска на Дороге наград продвинулась вперёд!"}</p>
         <div style="font-weight:800;color:var(--primary);font-size:18px;margin:12px 0;">Опыт: ${state.xp} XP</div>
         <button class="btn" id="doneLessonBtn">Вернуться к урокам</button>
       </div>
@@ -530,12 +579,12 @@
     document.getElementById("doneLessonBtn").onclick = closeLesson;
   }
 
-  // ---------- BLITZ MODE ----------
+  // ---------- BLITZ MODE (ONLY UNLOCKED FROM LEVEL A0 CHEST!) ----------
   let blitzScore = 0;
 
   function startBlitz() {
-    if (!state.blitzUnlocked && state.xp < 80) {
-      window.Mascot.say(`Набери 80 XP или дойди до сундука A0 на Дороге, чтобы открыть Блиц!`, "thinking");
+    if (!state.blitzUnlocked) {
+      window.Mascot.say("Блиц-тренировка откроется в сундуке уровня A0 (после 12 уроков)!", "thinking");
       return;
     }
     blitzScore = 0;
@@ -737,33 +786,44 @@
     const total = getAllLessonsFlat().length;
     const done = state.completedLessons.length;
     const pct = Math.round((done / total) * 100);
-    document.getElementById("progLessons").textContent = `${done} из ${total} уроков (${pct}%)`;
+    document.getElementById("progLessons").textContent =
+      `${done} из ${total} уроков (${pct}%) • ⏱ Занимался: ${formatStudyTime(state.studySecondsTotal)}`;
     document.getElementById("progBar").style.width = pct + "%";
 
     const blitzBtn = document.getElementById("startBlitzBtn");
     if (blitzBtn) {
-      blitzBtn.textContent = (state.blitzUnlocked || state.xp >= 80)
+      blitzBtn.textContent = state.blitzUnlocked
         ? `⚡ Запустить Блиц-тренировку (рекорд: ${state.blitzBest})`
-        : `🔒 Блиц-тренировка (80 XP или сундук A0)`;
+        : `🔒 Блиц-тренировка (сундук A0 • 12 уроков)`;
     }
 
+    // Тюбетейки: чёткое разделение «за XP» vs «только из сундука на Дороге»
     const hatGrid = document.getElementById("hatsShop");
     hatGrid.innerHTML = "";
     HATS.forEach(h => {
-      const unlocked = state.unlockedHats.includes(h.id) || state.xp >= h.cost;
+      const unlocked = h.source === "free"
+        || state.unlockedHats.includes(h.id)
+        || (h.source === "xp" && state.xp >= h.cost);
       const isActive = state.activeHat === h.id;
+      const lockLabel = h.source === "xp" ? `🔒 ${h.cost} XP` : `🏆 ${h.reqText}`;
+
       const el = document.createElement("div");
       el.className = "shop-item" + (isActive ? " active" : "");
       el.innerHTML = `
         <div class="shop-swatch" style="background:linear-gradient(135deg, ${h.main} 60%, ${h.trim} 60%)"></div>
         <div style="font-weight:700;font-size:13px;">${h.name}</div>
         <button class="btn ${isActive ? "btn-secondary" : (unlocked ? "" : "btn-ghost")} btn-small" style="width:100%;">
-          ${isActive ? "Надета ✓" : (unlocked ? "Надеть" : "🔒 " + h.cost + " XP")}
+          ${isActive ? "Надета ✓" : (unlocked ? "Надеть" : lockLabel)}
         </button>
       `;
       el.querySelector("button").onclick = () => {
         if (!unlocked) {
-          window.Mascot.say(`Открой на Дороге наград или накопи ${h.cost} XP!`, "thinking");
+          window.Mascot.say(
+            h.source === "xp"
+              ? `Накопи ${h.cost} XP, чтобы открыть тюбетейку «${h.name}»!`
+              : `Эта тюбетейка выдаётся только в ${h.reqText} на Дороге наград!`,
+            "thinking"
+          );
           return;
         }
         state.activeHat = h.id;
@@ -774,28 +834,39 @@
       hatGrid.appendChild(el);
     });
 
+    // Цветовые темы (работают в светлом И тёмном режиме!)
     const palGrid = document.getElementById("palettesShop");
     palGrid.innerHTML = "";
     PALETTES.forEach(p => {
-      const unlocked = state.unlockedPalettes.includes(p.id) || state.xp >= p.cost;
+      const unlocked = p.source === "free"
+        || state.unlockedPalettes.includes(p.id)
+        || (p.source === "xp" && state.xp >= p.cost);
       const isActive = state.activePalette === p.id;
+      const lockLabel = p.source === "xp" ? `🔒 ${p.cost} XP` : `🏆 ${p.reqText}`;
+
       const el = document.createElement("div");
       el.className = "shop-item" + (isActive ? " active" : "");
       el.innerHTML = `
         <div class="shop-swatch" style="background:${p.color}"></div>
         <div style="font-weight:700;font-size:13px;">${p.name}</div>
         <button class="btn ${isActive ? "btn-secondary" : (unlocked ? "" : "btn-ghost")} btn-small" style="width:100%;">
-          ${isActive ? "Активна ✓" : (unlocked ? "Выбрать" : "🔒 " + p.cost + " XP")}
+          ${isActive ? "Активна ✓" : (unlocked ? "Выбрать" : lockLabel)}
         </button>
       `;
       el.querySelector("button").onclick = () => {
         if (!unlocked) {
-          window.Mascot.say(`Открой на Дороге наград или накопи ${p.cost} XP!`, "thinking");
+          window.Mascot.say(
+            p.source === "xp"
+              ? `Накопи ${p.cost} XP, чтобы открыть тему «${p.name}»!`
+              : `Эта тема выдаётся только в ${p.reqText} на Дороге наград!`,
+            "thinking"
+          );
           return;
         }
         state.activePalette = p.id;
         applyAppearance();
         saveState();
+        window.Mascot.say(`Тема «${p.name}» включена!`, "happy");
       };
       palGrid.appendChild(el);
     });
@@ -900,5 +971,7 @@
     initSettings();
     initNav();
     initOnboarding();
+    syncWidget();
+    startStudyTimer();
   });
 })();

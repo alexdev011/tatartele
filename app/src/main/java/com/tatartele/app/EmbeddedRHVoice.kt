@@ -169,7 +169,7 @@ class EmbeddedRHVoice(private val context: Context) {
                 val params = paramsClass.getDeclaredConstructor().newInstance()
 
                 invokeIfExists(params, "setVoiceProfile", arrayOf(String::class.java), arrayOf("talgat"))
-                invokeIfExists(params, "setRate", arrayOf(Double::class.javaPrimitiveType!!), arrayOf(if (slow) 0.50 else 0.68))
+                invokeIfExists(params, "setRate", arrayOf(Double::class.javaPrimitiveType!!), arrayOf(if (slow) 0.45 else 0.60))
                 invokeIfExists(params, "setVolume", arrayOf(Double::class.javaPrimitiveType!!), arrayOf(1.5))
 
                 val clientProxy = Proxy.newProxyInstance(

@@ -1,6 +1,8 @@
 package com.tatartele.app
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -129,7 +131,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             mp.setVolume(1.0f, 1.0f)
             mp.prepare()
             try {
-                mp.playbackParams = PlaybackParams().setSpeed(if (slow) 0.58f else 0.80f)
+                mp.playbackParams = PlaybackParams().setSpeed(if (slow) 0.66f else 0.94f)
             } catch (_: Throwable) {}
             mp.setOnCompletionListener {
                 try { it.release() } catch (_: Throwable) {}
@@ -215,7 +217,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 return
             }
             if (!ttsReady) return
-            val rate = if (slow) 0.45f else 0.65f
+            val rate = if (slow) 0.55f else 0.78f
             tts?.setSpeechRate(rate)
             val textToSpeak = if (hasSystemTatarVoice) tatarText else phoneticText
             val params = Bundle().apply {
@@ -270,6 +272,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 studyMinutesTotal,
                 xp
             )
+        }
+
+        @JavascriptInterface
+        fun pinWidget(isMini: Boolean): Boolean {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val mgr = AppWidgetManager.getInstance(applicationContext)
+                if (mgr.isRequestPinAppWidgetSupported) {
+                    val provider = ComponentName(
+                        applicationContext,
+                        if (isMini) TatarMiniWidgetProvider::class.java else TatarProgressWidgetProvider::class.java
+                    )
+                    return mgr.requestPinAppWidget(provider, null, null)
+                }
+            }
+            return false
         }
 
         @JavascriptInterface

@@ -52,6 +52,12 @@
     activeHat: "emerald",
     activePalette: "default",
     blitzBest: 0,
+    dailyDate: null,
+    dailyLessons: 0,
+    dailyListens: 0,
+    dailyGames: 0,
+    dailyClaimed: [],
+    wotdClaimedDate: null,
     myNotes: []
   };
 
@@ -60,10 +66,22 @@
   let lessonSteps = [];
   let currentStepIdx = 0;
 
+  function ensureDailyReset(s) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (s.dailyDate !== today) {
+      s.dailyDate = today;
+      s.dailyLessons = 0;
+      s.dailyListens = 0;
+      s.dailyGames = 0;
+      s.dailyClaimed = [];
+    }
+    return s;
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("tatartele_state_v7");
-      return raw ? Object.assign({}, defaultState, JSON.parse(raw)) : Object.assign({}, defaultState);
+      return ensureDailyReset(raw ? Object.assign({}, defaultState, JSON.parse(raw)) : Object.assign({}, defaultState));
     } catch (_) {
       return Object.assign({}, defaultState);
     }
@@ -146,6 +164,13 @@
     const words = [];
     window.TATAR_COURSE.forEach(g => g.lessons.forEach(l => l.words.forEach(w => words.push(w))));
     return words;
+  }
+
+  function trackListen() {
+    ensureDailyReset(state);
+    state.dailyListens = (state.dailyListens || 0) + 1;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    renderDailyQuests();
   }
 
   function computeCEFR() {
@@ -379,6 +404,8 @@
   };
 
   window.handleAndroidBack = function () {
+    const match = document.getElementById("matchScreen");
+    if (match && match.classList.contains("open")) { closeMatchGame(); return true; }
     const blitz = document.getElementById("blitzScreen");
     if (blitz && blitz.classList.contains("open")) {
       closeBlitz();
@@ -428,8 +455,8 @@
           </div>
         `;
         const btns = row.querySelectorAll("button");
-        btns[0].onclick = () => window.AppBridge.speak(w.tt, w.ph, false);
-        btns[1].onclick = () => window.AppBridge.speak(w.tt, w.ph, true);
+        btns[0].onclick = () => trackListen(); window.AppBridge.speak(w.tt, w.ph, false);
+        btns[1].onclick = () => trackListen(); window.AppBridge.speak(w.tt, w.ph, true);
         body.appendChild(row);
       });
       const next = document.createElement("button");
@@ -525,7 +552,7 @@
           fb.textContent = "Отлично! «" + targetStr + "» (+15 XP)";
           state.xp += 15;
           window.AppBridge.sfxOk();
-          window.AppBridge.speak(targetStr, targetStr, false);
+          trackListen(); window.AppBridge.speak(targetStr, targetStr, false);
           window.Mascot.cheer();
           document.getElementById("checkSentBtn").style.display = "none";
           document.getElementById("nextStepBtn").style.display = "inline-flex";
@@ -553,6 +580,8 @@
     } else {
       state.xp += 10;
     }
+    ensureDailyReset(state);
+    state.dailyLessons = (state.dailyLessons || 0) + 1;
     updateStreak();
     saveState();
     renderLessons();
@@ -588,6 +617,8 @@
       return;
     }
     blitzScore = 0;
+    ensureDailyReset(state);
+    state.dailyGames = (state.dailyGames || 0) + 1;
     window.MenuMusic.setInLesson(true);
     document.getElementById("blitzScreen").classList.add("open");
     renderBlitzQuestion();
@@ -620,8 +651,8 @@
       <div id="blitzOpts"></div>
       <div id="blitzFb" class="feedback-box"></div>
     `;
-    document.getElementById("blitzSpeakBtn").onclick = () => window.AppBridge.speak(target.tt, target.ph, false);
-    window.AppBridge.speak(target.tt, target.ph, false);
+    document.getElementById("blitzSpeakBtn").onclick = () => trackListen(); window.AppBridge.speak(target.tt, target.ph, false);
+    trackListen(); window.AppBridge.speak(target.tt, target.ph, false);
 
     const box = document.getElementById("blitzOpts");
     let locked = false;
@@ -689,7 +720,7 @@
     updatePreview();
 
     document.getElementById("sbSpeakBtn").onclick = () => {
-      window.AppBridge.speak(
+      trackListen(); window.AppBridge.speak(
         document.getElementById("sbResultTt").textContent,
         document.getElementById("sbResultPh").textContent,
         false
@@ -723,7 +754,7 @@
     list.innerHTML = state.myNotes.map(n => `
       <div class="word-row">
         <div class="word-tt" style="font-size:15px;">${n}</div>
-        <button class="btn btn-secondary btn-small" onclick="window.AppBridge.speak('${n.replace(/'/g, "")}', '${n.replace(/'/g, "")}', false)">🔊</button>
+        <button class="btn btn-secondary btn-small" onclick="trackListen(); window.AppBridge.speak('${n.replace(/'/g, "")}', '${n.replace(/'/g, "")}', false)">🔊</button>
       </div>
     `).join("");
   }
@@ -741,7 +772,7 @@
       `;
       cell.onclick = () => {
         document.getElementById("alphaNote").textContent = `${item.l}: ${item.note}`;
-        window.AppBridge.speak(item.l.split(" ")[0], item.ph, false);
+        trackListen(); window.AppBridge.speak(item.l.split(" ")[0], item.ph, false);
       };
       grid.appendChild(cell);
     });
@@ -772,8 +803,8 @@
             </div>
           `;
           const btns = row.querySelectorAll("button");
-          btns[0].onclick = () => window.AppBridge.speak(w.tt, w.ph, false);
-          btns[1].onclick = () => window.AppBridge.speak(w.tt, w.ph, true);
+          btns[0].onclick = () => trackListen(); window.AppBridge.speak(w.tt, w.ph, false);
+          btns[1].onclick = () => trackListen(); window.AppBridge.speak(w.tt, w.ph, true);
           dictRoot.appendChild(row);
         });
     }
@@ -883,6 +914,7 @@
     document.getElementById("hintsToggle").onchange = (e) => {
       state.showHints = e.target.checked;
       saveState();
+      renderWordOfTheDay();
       renderAlphabetAndDict();
       if (activeLesson) renderLessonStep();
     };
@@ -940,8 +972,209 @@
 
     document.getElementById("startBlitzBtn").onclick = startBlitz;
     document.getElementById("closeBlitzBtn").onclick = closeBlitz;
+    document.getElementById("startMatchBtn").onclick = startMatchGame;
+    document.getElementById("closeMatchBtn").onclick = closeMatchGame;
+
+    document.getElementById("pinBigWidgetBtn").onclick = () => {
+      syncWidget();
+      const ok = window.AppBridge.pinWidget(false);
+      if (!ok) window.Mascot.say("Зажми пустое место на рабочем столе телефона → Виджеты → «Татар теле».", "thinking", 5500);
+    };
+    document.getElementById("pinMiniWidgetBtn").onclick = () => {
+      syncWidget();
+      const ok = window.AppBridge.pinWidget(true);
+      if (!ok) window.Mascot.say("Зажми пустое место на рабочем столе телефона → Виджеты → «Татар теле».", "thinking", 5500);
+    };
 
     if (state.onboardingDone) syncReminderNative();
+  }
+
+
+  // ---------- WORD OF THE DAY ----------
+  function renderWordOfTheDay() {
+    const box = document.getElementById("wotdCard");
+    if (!box) return;
+    const words = getAllWordsFlat();
+    const today = new Date().toISOString().slice(0, 10);
+    let hash = 0;
+    for (let i = 0; i < today.length; i++) hash = (hash * 31 + today.charCodeAt(i)) >>> 0;
+    const w = words[hash % words.length];
+    const claimed = state.wotdClaimedDate === today;
+
+    box.innerHTML = `
+      <div style="flex:1;min-width:0;">
+        <span class="road-badge" style="margin-bottom:4px;">Слово дня</span>
+        <div>
+          <span class="word-tt">${w.tt}</span>
+          ${state.showHints ? `<span class="word-trans">[${w.ph}]</span>` : ""}
+        </div>
+        <div class="word-ru">${w.ru}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn btn-secondary btn-small" id="wotdSpeakBtn">🔊</button>
+        <button class="btn ${claimed ? "btn-secondary" : "btn-gold"} btn-small" id="wotdClaimBtn">
+          ${claimed ? "✓" : "+5 XP"}
+        </button>
+      </div>
+    `;
+    document.getElementById("wotdSpeakBtn").onclick = () => {
+      trackListen();
+      window.AppBridge.speak(w.tt, w.ph, false);
+    };
+    document.getElementById("wotdClaimBtn").onclick = () => {
+      if (state.wotdClaimedDate === today) return;
+      state.wotdClaimedDate = today;
+      state.xp += 5;
+      saveState();
+      renderWordOfTheDay();
+      window.AppBridge.sfxOk();
+      window.Mascot.cheer();
+    };
+  }
+
+  // ---------- DAILY QUESTS ----------
+  function renderDailyQuests() {
+    const box = document.getElementById("dailyQuestsList");
+    if (!box) return;
+    ensureDailyReset(state);
+    const quests = [
+      { id: "q_listen", title: "Послушай 5 татарских слов", cur: Math.min(5, state.dailyListens || 0), req: 5, xp: 15 },
+      { id: "q_lesson", title: "Пройди 1 урок", cur: Math.min(1, state.dailyLessons || 0), req: 1, xp: 20 },
+      { id: "q_game",   title: "Сыграй в «Найди пару» или Блиц", cur: Math.min(1, state.dailyGames || 0), req: 1, xp: 15 }
+    ];
+
+    box.innerHTML = "";
+    quests.forEach(q => {
+      const done = q.cur >= q.req;
+      const claimed = (state.dailyClaimed || []).includes(q.id);
+      const row = document.createElement("div");
+      row.className = "quest-row";
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:700;font-size:13.5px;">${q.title}</div>
+          <div class="muted" style="font-size:12px;">Прогресс: ${q.cur} / ${q.req}</div>
+        </div>
+        <div>
+          ${claimed
+            ? `<span style="font-size:12px;font-weight:800;color:var(--primary);">✓ +${q.xp}</span>`
+            : done
+              ? `<button class="btn btn-gold btn-small">Забрать +${q.xp}</button>`
+              : `<span class="muted" style="font-weight:700;">+${q.xp} XP</span>`
+          }
+        </div>
+      `;
+      if (done && !claimed) {
+        row.querySelector("button").onclick = () => {
+          state.dailyClaimed.push(q.id);
+          state.xp += q.xp;
+          saveState();
+          renderDailyQuests();
+          window.AppBridge.sfxWin();
+          window.Mascot.proud(`Задание выполнено! +${q.xp} XP!`);
+        };
+      }
+      box.appendChild(row);
+    });
+  }
+
+  // ---------- MINI-GAME: MATCH PAIRS (НАЙДИ ПАРУ) ----------
+  function startMatchGame() {
+    window.MenuMusic.setInLesson(true);
+    document.getElementById("matchScreen").classList.add("open");
+    renderMatchRound();
+  }
+
+  function closeMatchGame() {
+    document.getElementById("matchScreen").classList.remove("open");
+    window.MenuMusic.setInLesson(false);
+    saveState();
+  }
+
+  function renderMatchRound() {
+    const words = getAllWordsFlat();
+    const chosen = [];
+    while (chosen.length < 5) {
+      const w = words[Math.floor(Math.random() * words.length)];
+      if (!chosen.some(c => c.tt === w.tt || c.ru === w.ru)) chosen.push(w);
+    }
+
+    const tiles = [];
+    chosen.forEach((w, idx) => {
+      tiles.push({ pairId: idx, side: "tt", text: w.tt, ph: w.ph });
+      tiles.push({ pairId: idx, side: "ru", text: w.ru, ph: w.ph });
+    });
+    tiles.sort(() => Math.random() - 0.5);
+
+    const body = document.getElementById("matchBody");
+    body.innerHTML = `
+      <div class="card" style="text-align:center;">
+        <h3>Соедини 5 пар слов</h3>
+        <p class="muted" style="margin:0;">Нажимай на татарское слово и его перевод.</p>
+      </div>
+      <div class="match-grid" id="matchGrid"></div>
+    `;
+
+    const grid = document.getElementById("matchGrid");
+    let firstSel = null;
+    let matchedCount = 0;
+
+    tiles.forEach(t => {
+      const btn = document.createElement("button");
+      btn.className = "match-tile";
+      btn.textContent = t.text;
+      btn.onclick = () => {
+        if (btn.classList.contains("matched") || (firstSel && firstSel.btn === btn)) return;
+        if (t.side === "tt") {
+          trackListen();
+          window.AppBridge.speak(t.text, t.ph, false);
+        }
+        if (!firstSel) {
+          firstSel = { t, btn };
+          btn.classList.add("selected");
+        } else {
+          const prev = firstSel;
+          firstSel = null;
+          if (prev.t.pairId === t.pairId && prev.t.side !== t.side) {
+            prev.btn.classList.remove("selected");
+            prev.btn.classList.add("matched");
+            btn.classList.add("matched");
+            matchedCount++;
+            window.AppBridge.sfxOk();
+            if (matchedCount === chosen.length) {
+              ensureDailyReset(state);
+              state.dailyGames = (state.dailyGames || 0) + 1;
+              state.xp += 20;
+              saveState();
+              window.AppBridge.sfxWin();
+              window.Mascot.proud("Раунд пройден! +20 XP!");
+              setTimeout(() => {
+                body.innerHTML = `
+                  <div class="card" style="text-align:center;padding:26px 16px;">
+                    <div style="font-size:44px;">🎉</div>
+                    <h2>Все пары найдены!</h2>
+                    <p class="muted">+20 XP добавлено в копилку.</p>
+                    <button class="btn" id="matchAgainBtn" style="margin-top:12px;">Сыграть ещё раунд</button>
+                    <button class="btn btn-secondary" id="matchExitBtn" style="margin-top:8px;">Выйти</button>
+                  </div>
+                `;
+                document.getElementById("matchAgainBtn").onclick = renderMatchRound;
+                document.getElementById("matchExitBtn").onclick = closeMatchGame;
+              }, 350);
+            }
+          } else {
+            prev.btn.classList.remove("selected");
+            prev.btn.classList.add("wrong");
+            btn.classList.add("wrong");
+            window.AppBridge.sfxErr();
+            setTimeout(() => {
+              prev.btn.classList.remove("wrong");
+              btn.classList.remove("wrong");
+            }, 420);
+          }
+        }
+      };
+      grid.appendChild(btn);
+    });
   }
 
   // ---------- NAVIGATION ----------
@@ -963,8 +1196,10 @@
     applyAppearance();
     window.MenuMusic.init(state.musicEnabled);
     renderHeader();
+    renderWordOfTheDay();
     renderRoadTab();
     renderLessons();
+    renderDailyQuests();
     initSentenceBuilder();
     renderAlphabetAndDict();
     renderProgressTab();

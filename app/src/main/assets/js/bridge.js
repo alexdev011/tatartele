@@ -50,7 +50,7 @@ window.AppBridge = (function () {
       setTimeout(() => {
         const u = new SpeechSynthesisUtterance(cleanPhonetic);
         u.lang = 'ru-RU';
-        u.rate = slow ? 0.48 : 0.70;
+        u.rate = slow ? 0.55 : 0.80;
         u.volume = 1.0;
         window.speechSynthesis.speak(u);
       }, 30);
@@ -81,7 +81,7 @@ window.AppBridge = (function () {
       try {
         const audio = new Audio(localSrc);
         audio.volume = 1.0;
-        audio.playbackRate = slow ? 0.60 : 0.82;
+        audio.playbackRate = slow ? 0.66 : 0.94;
         audio.onerror = () => speakNativeTTS(tatarText, phoneticText, slow);
         currentAudio = audio;
         const p = audio.play();
@@ -146,6 +146,13 @@ window.AppBridge = (function () {
     }
   }
 
+  function pinWidget(isMini) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.pinWidget === 'function') {
+      return !!window.AndroidBridge.pinWidget(!!isMini);
+    }
+    return false;
+  }
+
   function setDarkTheme(isDark) {
     if (window.AndroidBridge && typeof window.AndroidBridge.setDarkTheme === 'function') {
       window.AndroidBridge.setDarkTheme(!!isDark);
@@ -159,6 +166,7 @@ window.AppBridge = (function () {
     requestNotificationPermission,
     testNotification,
     syncWidgetData,
+    pinWidget,
     setDarkTheme,
     sfxOk() { playTone(587, 0.11); setTimeout(() => playTone(880, 0.18), 85); },
     sfxErr() { playTone(220, 0.2, 'triangle'); },

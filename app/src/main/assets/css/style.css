@@ -1143,3 +1143,67 @@ body {
   font-size: 14px;
   font-weight: 600;
 }
+
+
+/* ===== WORD OF THE DAY, DAILY QUESTS & MATCH PAIRS GAME ===== */
+.wotd-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.quest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.quest-row:last-child {
+  border-bottom: none;
+}
+
+.match-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.match-tile {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, opacity 0.2s ease;
+}
+
+.match-tile.selected {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.match-tile.matched {
+  opacity: 0.25;
+  pointer-events: none;
+  border-color: var(--ok);
+}
+
+.match-tile.wrong {
+  border-color: var(--err);
+  background: var(--err-bg);
+}

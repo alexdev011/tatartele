@@ -93,7 +93,7 @@ def synth_loud_mp3(text: str, out_mp3: Path, rhvoice_bin: str, ffmpeg_bin: str) 
         if ffmpeg_bin:
             # 1) highpass убирает бубнёж, 2) dynaudnorm выравнивает громкость, 3) volume=1.45 делает голос громким,
             # 4) adelay + apad гарантируют, что Android MediaPlayer не «съест» короткие слова типа «өй» или «су»!
-            af = "atempo=0.78,highpass=f=85,treble=g=2.5:f=3200,dynaudnorm=p=0.95:m=15:s=5,volume=1.5,adelay=60|60,apad=pad_dur=0.25"
+            af = "atempo=0.88,highpass=f=85,treble=g=2.5:f=3200,dynaudnorm=p=0.95:m=15:s=5,volume=1.5,adelay=60|60,apad=pad_dur=0.25"
             ff = subprocess.run(
                 [
                     ffmpeg_bin, "-y", "-i", str(wav_path),

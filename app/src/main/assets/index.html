@@ -74,6 +74,7 @@
         </div>
       </div>
 
+      <div id="wotdCard" class="wotd-card"></div>
       <div id="lessonsList"></div>
     </section>
 
@@ -152,7 +153,24 @@
         <div class="progress-track" style="margin-top:8px;">
           <div class="progress-fill" id="progBar"></div>
         </div>
-        <button class="btn btn-gold" id="startBlitzBtn" style="margin-top:14px;">⚡ Блиц-тренировка</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+          <button class="btn btn-gold" id="startBlitzBtn">⚡ Блиц</button>
+          <button class="btn btn-secondary" id="startMatchBtn">🎮 Найди пару</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎯 Ежедневные задания</h2>
+        <div id="dailyQuestsList"></div>
+      </div>
+
+      <div class="card">
+        <h2>📱 Виджеты на главный экран</h2>
+        <p class="muted">Добавь виджет на рабочий стол телефона, чтобы видеть свой уровень, текущий урок и время занятий.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+          <button class="btn btn-secondary btn-small" id="pinBigWidgetBtn" style="width:100%;">➕ Большой (4×2)</button>
+          <button class="btn btn-secondary btn-small" id="pinMiniWidgetBtn" style="width:100%;">➕ Мини (2×2)</button>
+        </div>
       </div>
 
       <div class="card">
@@ -213,6 +231,15 @@
       <div style="font-weight:800;font-size:15px;">⚡ Блиц-тренировка (+5 XP)</div>
     </div>
     <div class="lesson-body" id="blitzBody"></div>
+  </div>
+
+  <!-- MATCH PAIRS MINI-GAME OVERLAY -->
+  <div class="lesson-screen" id="matchScreen">
+    <div class="lesson-top">
+      <button class="btn btn-secondary btn-small" id="closeMatchBtn">✕</button>
+      <div style="font-weight:800;font-size:15px;">🎮 Найди пару (+20 XP)</div>
+    </div>
+    <div class="lesson-body" id="matchBody"></div>
   </div>
 
   <!-- SIMPLIFIED TATAR MASCOT ON THE SIDE -->

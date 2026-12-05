@@ -398,6 +398,8 @@
     window.Mascot.setEmotion("neutral");
   }
 
+  window.trackListen = trackListen;
+
   window.refreshAudioStatus = function () {
     const el = document.getElementById("audioStatusText");
     if (el) el.textContent = window.AppBridge.getAudioStatusText();
@@ -455,8 +457,8 @@
           </div>
         `;
         const btns = row.querySelectorAll("button");
-        btns[0].onclick = () => trackListen(); window.AppBridge.speak(w.tt, w.ph, false);
-        btns[1].onclick = () => trackListen(); window.AppBridge.speak(w.tt, w.ph, true);
+        btns[0].onclick = () => { trackListen(); window.AppBridge.speak(w.tt, w.ph, false); };
+        btns[1].onclick = () => { trackListen(); window.AppBridge.speak(w.tt, w.ph, true); };
         body.appendChild(row);
       });
       const next = document.createElement("button");
@@ -651,7 +653,7 @@
       <div id="blitzOpts"></div>
       <div id="blitzFb" class="feedback-box"></div>
     `;
-    document.getElementById("blitzSpeakBtn").onclick = () => trackListen(); window.AppBridge.speak(target.tt, target.ph, false);
+    document.getElementById("blitzSpeakBtn").onclick = () => { trackListen(); window.AppBridge.speak(target.tt, target.ph, false); };
     trackListen(); window.AppBridge.speak(target.tt, target.ph, false);
 
     const box = document.getElementById("blitzOpts");
@@ -754,7 +756,7 @@
     list.innerHTML = state.myNotes.map(n => `
       <div class="word-row">
         <div class="word-tt" style="font-size:15px;">${n}</div>
-        <button class="btn btn-secondary btn-small" onclick="trackListen(); window.AppBridge.speak('${n.replace(/'/g, "")}', '${n.replace(/'/g, "")}', false)">🔊</button>
+        <button class="btn btn-secondary btn-small" onclick="if(window.trackListen) window.trackListen(); window.AppBridge.speak('${n.replace(/'/g, "")}', '${n.replace(/'/g, "")}', false)">🔊</button>
       </div>
     `).join("");
   }
@@ -803,8 +805,8 @@
             </div>
           `;
           const btns = row.querySelectorAll("button");
-          btns[0].onclick = () => trackListen(); window.AppBridge.speak(w.tt, w.ph, false);
-          btns[1].onclick = () => trackListen(); window.AppBridge.speak(w.tt, w.ph, true);
+          btns[0].onclick = () => { trackListen(); window.AppBridge.speak(w.tt, w.ph, false); };
+          btns[1].onclick = () => { trackListen(); window.AppBridge.speak(w.tt, w.ph, true); };
           dictRoot.appendChild(row);
         });
     }

@@ -11,8 +11,8 @@ android {
         applicationId = "com.tatartele.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.4.0"
+        versionCode = 6
+        versionName = "1.5.0"
     }
 
     buildTypes {
@@ -32,7 +32,7 @@ android {
         jvmTarget = "17"
     }
     androidResources {
-        noCompress += listOf("ogg", "wav", "bin", "data", "cfg", "fst", "tree", "pdf")
+        noCompress += listOf("mp3", "ogg", "wav", "bin", "data", "cfg", "fst", "tree", "pdf")
     }
 }
 

@@ -4,6 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -31,12 +34,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var hasSystemTatarVoice = false
+    private var mediaPlayer: MediaPlayer? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Запускаем встроенный прямо в APK движок RHVoice (татарский голос Talgat)
         embeddedRHVoice = EmbeddedRHVoice(this)
         embeddedRHVoice.initAsync {
             runOnUiThread {
@@ -47,7 +50,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        // Резервный системный TTS (только если не сработал встроенный RHVoice и нет OGG)
         tts = TextToSpeech(this, this)
 
         webView = WebView(this)
@@ -58,6 +60,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         settings.domStorageEnabled = true
         settings.allowFileAccess = true
         settings.databaseEnabled = true
+        settings.mediaPlaybackRequiresUserGesture = false
         settings.cacheMode = WebSettings.LOAD_NO_CACHE
 
         webView.webViewClient = WebViewClient()
@@ -82,14 +85,64 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         })
     }
 
+    override fun onPause() {
+        super.onPause()
+        webView.evaluateJavascript("if (window.MenuMusic) window.MenuMusic.onAppBackground();", null)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.evaluateJavascript("if (window.MenuMusic) window.MenuMusic.onAppForeground();", null)
+    }
+
     private fun applySystemBarTheme(isDark: Boolean) {
-        val statusColor = if (isDark) Color.parseColor("#111615") else Color.parseColor("#F7F5F0")
-        val navColor = if (isDark) Color.parseColor("#181F1D") else Color.parseColor("#FFFFFF")
+        val statusColor = if (isDark) Color.parseColor("#0F172A") else Color.parseColor("#0F766E")
+        val navColor = if (isDark) Color.parseColor("#1E293B") else Color.parseColor("#FFFFFF")
         window.statusBarColor = statusColor
         window.navigationBarColor = navColor
         val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.isAppearanceLightStatusBars = !isDark
+        controller.isAppearanceLightStatusBars = false
         controller.isAppearanceLightNavigationBars = !isDark
+    }
+
+    private fun stopAssetAudio() {
+        try {
+            mediaPlayer?.stop()
+            mediaPlayer?.release()
+        } catch (_: Throwable) {}
+        mediaPlayer = null
+    }
+
+    private fun playAssetAudioInternal(assetPath: String, slow: Boolean): Boolean {
+        stopAssetAudio()
+        return try {
+            val afd = assets.openFd(assetPath)
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            mp.setVolume(1.0f, 1.0f)
+            mp.prepare()
+            if (slow) {
+                try {
+                    mp.playbackParams = PlaybackParams().setSpeed(0.75f)
+                } catch (_: Throwable) {}
+            }
+            mp.setOnCompletionListener {
+                try { it.release() } catch (_: Throwable) {}
+                if (mediaPlayer === it) mediaPlayer = null
+            }
+            mediaPlayer = mp
+            mp.start()
+            true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     override fun onInit(status: Int) {
@@ -153,28 +206,31 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     inner class AndroidBridge {
         @JavascriptInterface
+        fun playAssetAudio(assetPath: String, slow: Boolean): Boolean {
+            return playAssetAudioInternal(assetPath, slow)
+        }
+
+        @JavascriptInterface
         fun speak(tatarText: String, phoneticText: String, slow: Boolean) {
-            // 1. Приоритет: встроенный прямо в APK движок RHVoice (работает для ЛЮБОГО татарского текста)
+            stopAssetAudio()
             if (embeddedRHVoice.isReady() && embeddedRHVoice.speak(tatarText, slow)) {
                 return
             }
-            // 2. Резерв: системный Android TTS
             if (!ttsReady) return
-            val rate = if (slow) 0.62f else 0.92f
+            val rate = if (slow) 0.65f else 0.90f
             tts?.setSpeechRate(rate)
             val textToSpeak = if (hasSystemTatarVoice) tatarText else phoneticText
-            tts?.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, null, "tatar_tts")
+            val params = Bundle().apply {
+                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+            }
+            tts?.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, params, "tatar_tts")
         }
 
         @JavascriptInterface
-        fun hasEmbeddedRHVoice(): Boolean {
-            return embeddedRHVoice.isReady()
-        }
+        fun hasEmbeddedRHVoice(): Boolean = embeddedRHVoice.isReady()
 
         @JavascriptInterface
-        fun hasTatarTTS(): Boolean {
-            return embeddedRHVoice.isReady() || hasSystemTatarVoice
-        }
+        fun hasTatarTTS(): Boolean = embeddedRHVoice.isReady() || hasSystemTatarVoice
 
         @JavascriptInterface
         fun scheduleDailyReminder(hour: Int, minute: Int, enabled: Boolean) {
@@ -185,7 +241,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun testNotification() {
             ReminderWorker.showNotification(
                 applicationContext,
-                "Сәлам! Уведомления настроены. Я буду напоминать тебе каждый день."
+                "Сәлам! Уведомления настроены. Я буду напоминать тебе каждый день!"
             )
         }
 
@@ -201,6 +257,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        stopAssetAudio()
         embeddedRHVoice.shutdown()
         tts?.stop()
         tts?.shutdown()

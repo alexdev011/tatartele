@@ -1,6 +1,6 @@
 <resources>
     <style name="Theme.TatarTele" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="android:statusBarColor">#F7F5F0</item>
+        <item name="android:statusBarColor">#0F766E</item>
         <item name="android:navigationBarColor">#FFFFFF</item>
     </style>
 </resources>

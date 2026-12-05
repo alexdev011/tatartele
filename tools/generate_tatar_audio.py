@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
 """
-Генератор оффлайн-озвучки для «Татар теле» через RHVoice (Talgat).
-Озвучивает:
-- все слова и целевые предложения из 36 уроков (lessons.js),
-- все 39 букв алфавита (alphabet.js),
-- все 400 комбинаций Конструктора предложений (sentences.js).
+Генератор ГРОМКОЙ и ЧЁТКОЙ оффлайн-озвучки (MP3 64k, динамическая нормализация + защита от обрезания коротких слов)
+для всех 48 уроков, словаря, алфавита и конструктора предложений через RHVoice (татарский голос Talgat).
 """
 
 import json
@@ -56,7 +53,6 @@ def collect_phrases() -> list[str]:
 
     if SENTENCES_JS.exists():
         content = SENTENCES_JS.read_text(encoding="utf-8")
-        # Извлекаем компоненты конструктора для генерации всех комбинаций
         subs = re.findall(r'\{\s*tt:\s*"([^"]+)",[^\}]*ending:\s*"([^"]+)"\s*\}', content)
         times_block = re.search(r'times:\s*\[([\s\S]*?)\],', content)
         objs_block = re.search(r'objects:\s*\[([\s\S]*?)\],', content)
@@ -77,33 +73,41 @@ def collect_phrases() -> list[str]:
     return sorted(phrases)
 
 
-def synth_with_rhvoice(text: str, out_ogg: Path, rhvoice_bin: str, ffmpeg_bin: str) -> bool:
+def synth_loud_mp3(text: str, out_mp3: Path, rhvoice_bin: str, ffmpeg_bin: str) -> bool:
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         wav_path = Path(tmp.name)
     try:
+        # Замедляем чуть-чуть (-r -15) и поднимаем громкость (-v 100), чтобы Talgat произносил каждый слог чётко
+        # Добавляем точку в конце, чтобы интонация была ровной и короткие слова не проглатывались
+        spoken = text if text.endswith(("!", "?", ".")) else (text + ".")
         proc = subprocess.run(
-            [rhvoice_bin, "-p", "talgat", "-o", str(wav_path)],
-            input=text.encode("utf-8"),
+            [rhvoice_bin, "-p", "talgat", "-r", "-15", "-v", "100", "-o", str(wav_path)],
+            input=spoken.encode("utf-8"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=20,
+            timeout=25,
         )
-        if proc.returncode != 0 or not wav_path.exists() or wav_path.stat().st_size == 0:
+        if proc.returncode != 0 or not wav_path.exists() or wav_path.stat().st_size < 100:
             return False
 
         if ffmpeg_bin:
+            # 1) highpass убирает бубнёж, 2) dynaudnorm выравнивает громкость, 3) volume=1.45 делает голос громким,
+            # 4) adelay + apad гарантируют, что Android MediaPlayer не «съест» короткие слова типа «өй» или «су»!
+            af = "highpass=f=85,treble=g=2.5:f=3200,dynaudnorm=p=0.95:m=15:s=5,volume=1.45,adelay=45|45,apad=pad_dur=0.18"
             ff = subprocess.run(
                 [
                     ffmpeg_bin, "-y", "-i", str(wav_path),
-                    "-c:a", "libopus", "-b:a", "22k", "-vbr", "on",
-                    str(out_ogg)
+                    "-af", af,
+                    "-ar", "24000", "-ac", "1",
+                    "-c:a", "libmp3lame", "-b:a", "64k",
+                    str(out_mp3)
                 ],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
-                timeout=20,
+                timeout=25,
             )
-            return ff.returncode == 0 and out_ogg.exists()
-        shutil.copy2(wav_path, out_ogg.with_suffix(".wav"))
+            return ff.returncode == 0 and out_mp3.exists() and out_mp3.stat().st_size > 200
+        shutil.copy2(wav_path, out_mp3.with_suffix(".wav"))
         return True
     except Exception:
         return False
@@ -115,7 +119,7 @@ def synth_with_rhvoice(text: str, out_ogg: Path, rhvoice_bin: str, ffmpeg_bin: s
 def main():
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     phrases = collect_phrases()
-    print(f"Found {len(phrases)} unique Tatar words/phrases (lessons + alphabet + sentence builder).")
+    print(f"Found {len(phrases)} unique Tatar words/phrases (48 lessons + alphabet + sentence builder).")
 
     rhvoice_bin = shutil.which("RHVoice-test") or shutil.which("rhvoice-test")
     ffmpeg_bin = shutil.which("ffmpeg")
@@ -125,20 +129,20 @@ def main():
 
     for text in phrases:
         key = fnv1a_32_hex(text)
-        ogg_file = AUDIO_DIR / f"{key}.ogg"
-        if ogg_file.exists():
-            manifest[key] = f"audio/{ogg_file.name}"
+        mp3_file = AUDIO_DIR / f"{key}.mp3"
+        if mp3_file.exists() and mp3_file.stat().st_size > 200:
+            manifest[key] = f"audio/{mp3_file.name}"
             continue
-        if rhvoice_bin and synth_with_rhvoice(text, ogg_file, rhvoice_bin, ffmpeg_bin):
-            if ogg_file.exists():
-                manifest[key] = f"audio/{ogg_file.name}"
+        if rhvoice_bin and synth_loud_mp3(text, mp3_file, rhvoice_bin, ffmpeg_bin):
+            if mp3_file.exists():
+                manifest[key] = f"audio/{mp3_file.name}"
                 generated += 1
 
     MANIFEST_JS.write_text(
         "window.AUDIO_MANIFEST = " + json.dumps(manifest, ensure_ascii=False, indent=2) + ";\n",
         encoding="utf-8"
     )
-    print(f"Generated {generated} new OGG files. Total in manifest: {len(manifest)}.")
+    print(f"Generated {generated} loud MP3 files. Total in manifest: {len(manifest)}.")
 
 
 if __name__ == "__main__":

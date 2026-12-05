@@ -6,39 +6,46 @@
     android:background="@drawable/widget_bg"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
+
+    <ImageView
+        android:layout_width="42dp"
+        android:layout_height="48dp"
+        android:contentDescription="Маскот"
+        android:src="@drawable/ic_widget_mascot" />
 
     <TextView
         android:id="@+id/mini_level"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
         android:background="@drawable/widget_badge_bg"
-        android:paddingLeft="12dp"
-        android:paddingTop="4dp"
-        android:paddingRight="12dp"
-        android:paddingBottom="4dp"
+        android:paddingLeft="10dp"
+        android:paddingTop="2dp"
+        android:paddingRight="10dp"
+        android:paddingBottom="2dp"
         android:text="A0"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/mini_lesson"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:text="Урок 1/75"
         android:textColor="#0F172A"
-        android:textSize="13sp"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/mini_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="2dp"
         android:text="⏱ 0 мин • 🔥 1"
         android:textColor="#475569"
-        android:textSize="11sp"
+        android:textSize="10.5sp"
         android:textStyle="bold" />
 </LinearLayout>

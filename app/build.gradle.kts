@@ -11,8 +11,8 @@ android {
         applicationId = "com.tatartele.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.8.1"
+        versionCode = 12
+        versionName = "2.0.0"
     }
 
     buildTypes {

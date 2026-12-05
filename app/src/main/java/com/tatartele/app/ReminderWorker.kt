@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
 
 class ReminderWorker(
     private val context: Context,
@@ -16,7 +17,26 @@ class ReminderWorker(
 ) : Worker(context, workerParams) {
 
     override fun doWork(): Result {
-        showNotification(context)
+        val lastOpen = WidgetStorage.getLastOpenTimeMs(context)
+        val hoursAway = TimeUnit.MILLISECONDS.toHours(System.currentTimeMillis() - lastOpen)
+        val streak = WidgetStorage.getStreak(context)
+
+        val (title, text) = when {
+            hoursAway >= 48 -> {
+                val days = hoursAway / 24
+                "🔥 Огонёк ждёт тебя!" to
+                    "Ты не заходил уже $days дн.! Загляни на 2 минуты, чтобы вернуть огонёк (🔥 $streak) и освежить пройденные слова."
+            }
+            hoursAway >= 20 -> {
+                "🔥 Спаси свой огонёк ($streak дн.)!" to
+                    "Твой огонёк может скоро погаснуть! Пройди быструю проверку знаний и сохрани ударный темп."
+            }
+            else -> {
+                "Татар теле • Время заниматься" to MESSAGES.random()
+            }
+        }
+
+        showNotification(context, text, title)
         return Result.success()
     }
 
@@ -27,11 +47,15 @@ class ReminderWorker(
         private val MESSAGES = listOf(
             "Сәлам! Пора повторить пройденные слова и выучить 1 новое правило.",
             "Исәнме! Всего 5 минут татарского сегодня — и твой уровень станет выше!",
-            "Әйдә укыйбыз! Загляни в тренажёр, чтобы не потерять ударный темп.",
+            "Әйдә укыйбыз! Загляни в тренажёр, чтобы не потерять ударный темп 🔥",
             "Рәхмәт за старание! Давай повторим старые фразы и заработаем опыт!"
         )
 
-        fun showNotification(context: Context, customText: String? = null) {
+        fun showNotification(
+            context: Context,
+            customText: String? = null,
+            customTitle: String? = null
+        ) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -40,7 +64,7 @@ class ReminderWorker(
                     "Ежедневные напоминания",
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "Напоминания о повторении и изучении татарского языка"
+                    description = "Напоминания о повторении, огоньке и изучении татарского языка"
                 }
                 manager.createNotificationChannel(channel)
             }
@@ -55,11 +79,12 @@ class ReminderWorker(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            val title = customTitle ?: "Татар теле • Время заниматься"
             val text = customText ?: MESSAGES.random()
 
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Татар теле • Время заниматься")
+                .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)

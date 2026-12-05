@@ -3,18 +3,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Минималистичный золотой тюльпан сверху -->
     <path
-        android:fillColor="#115E59"
-        android:pathData="M34,42 C36,28 72,28 74,42 L76,47 L32,47 Z" />
+        android:fillColor="#FBBF24"
+        android:pathData="M54,23 C57,27 59,31 54,35 C49,31 51,27 54,23 Z" />
     <path
         android:fillColor="#F59E0B"
-        android:pathData="M32,43 L76,43 L76,47 L32,47 Z" />
+        android:pathData="M46,29 C49,30 51,32 51,35 C47,35 45,32 46,29 Z" />
     <path
-        android:fillColor="#FDE6C8"
-        android:pathData="M36,47 C36,68 44,78 54,78 C64,78 72,68 72,47 Z" />
+        android:fillColor="#F59E0B"
+        android:pathData="M62,29 C59,30 57,32 57,35 C61,35 63,32 62,29 Z" />
+    <!-- Чистая минималистичная буква Ә -->
     <path
-        android:strokeColor="#1E293B"
-        android:strokeWidth="3"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
         android:strokeLineCap="round"
-        android:pathData="M43,58 Q47,54 51,58 M57,58 Q61,54 65,58 M48,68 Q54,72 60,68" />
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M67,48 C65,41 59,39 52,40 C43,41 37,48 37,58 C37,68 44,75 54,75 C63,75 69,69 69,61 C69,56 66,55 61,55 L41,55" />
 </vector>

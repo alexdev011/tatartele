@@ -50,7 +50,7 @@ window.AppBridge = (function () {
       setTimeout(() => {
         const u = new SpeechSynthesisUtterance(cleanPhonetic);
         u.lang = 'ru-RU';
-        u.rate = slow ? 0.55 : 0.80;
+        u.rate = slow ? 0.65 : 0.90;
         u.volume = 1.0;
         window.speechSynthesis.speak(u);
       }, 30);
@@ -81,7 +81,7 @@ window.AppBridge = (function () {
       try {
         const audio = new Audio(localSrc);
         audio.volume = 1.0;
-        audio.playbackRate = slow ? 0.66 : 0.94;
+        audio.playbackRate = slow ? 0.72 : 1.02;
         audio.onerror = () => speakNativeTTS(tatarText, phoneticText, slow);
         currentAudio = audio;
         const p = audio.play();

@@ -70,6 +70,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
         webView.loadUrl("file:///android_asset/index.html")
 
+        WidgetStorage.markAppOpened(applicationContext)
         applySystemBarTheme(false)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -94,6 +95,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onResume() {
         super.onResume()
+        WidgetStorage.markAppOpened(applicationContext)
         webView.evaluateJavascript("if (window.MenuMusic) window.MenuMusic.onAppForeground();", null)
     }
 
@@ -131,7 +133,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             mp.setVolume(1.0f, 1.0f)
             mp.prepare()
             try {
-                mp.playbackParams = PlaybackParams().setSpeed(if (slow) 0.66f else 0.94f)
+                mp.playbackParams = PlaybackParams().setSpeed(if (slow) 0.72f else 1.02f)
             } catch (_: Throwable) {}
             mp.setOnCompletionListener {
                 try { it.release() } catch (_: Throwable) {}
@@ -217,7 +219,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 return
             }
             if (!ttsReady) return
-            val rate = if (slow) 0.55f else 0.78f
+            val rate = if (slow) 0.65f else 0.90f
             tts?.setSpeechRate(rate)
             val textToSpeak = if (hasSystemTatarVoice) tatarText else phoneticText
             val params = Bundle().apply {

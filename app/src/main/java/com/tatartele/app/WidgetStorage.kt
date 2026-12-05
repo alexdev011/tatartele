@@ -42,6 +42,17 @@ object WidgetStorage {
     fun getStudyMinutes(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("studyMinutesTotal", 0)
     fun getXp(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("xp", 0)
 
+    fun markAppOpened(c: Context) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong("lastOpenTimeMs", System.currentTimeMillis())
+            .apply()
+    }
+
+    fun getLastOpenTimeMs(c: Context): Long {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong("lastOpenTimeMs", System.currentTimeMillis())
+    }
+
     fun formatMinutes(mins: Int): String {
         if (mins < 60) return "$mins мин"
         val h = mins / 60

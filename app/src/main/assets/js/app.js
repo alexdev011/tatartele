@@ -58,6 +58,8 @@
     dailyGames: 0,
     dailyClaimed: [],
     wotdClaimedDate: null,
+    lastOpenTs: 0,
+    userName: "",
     myNotes: []
   };
 
@@ -199,19 +201,61 @@
     }, 15000);
   }
 
-  // ---------- FIRST-LAUNCH ONBOARDING ----------
+  // ---------- TIME-OF-DAY GREETING SPLASH ----------
+  function showTimeGreetingSplash() {
+    const splash = document.getElementById("greetingSplash");
+    if (!splash) return;
+    const h = new Date().getHours();
+    const namePart = state.userName ? `, ${state.userName}` : "";
+
+    let cls = "day", tt = "Хәерле көн!", ru = `Доброго дня${namePart}!`, sub = "Отличное время, чтобы выучить пару новых татарских слов.";
+    if (h >= 5 && h < 12) {
+      cls = "morning"; tt = "Хәерле иртә!"; ru = `Доброго утра${namePart}!`; sub = "Начни день с 5 минут татарского и сохрани огонёк 🔥";
+    } else if (h >= 18 && h < 23) {
+      cls = "evening"; tt = "Хәерле кич!"; ru = `Доброго вечера${namePart}!`; sub = "Спокойный вечерний урок поможет закрепить знания.";
+    } else if (h >= 23 || h < 5) {
+      cls = "night"; tt = "Тыныч төн!"; ru = `Доброй ночи${namePart}!`; sub = "Тихая минутка с татарским перед сном.";
+    }
+
+    splash.classList.remove("morning", "day", "evening", "night", "fade-out");
+    splash.classList.add(cls, "open");
+    document.getElementById("greetTt").textContent = tt;
+    document.getElementById("greetRu").textContent = ru;
+    document.getElementById("greetSub").textContent = sub;
+
+    let closed = false;
+    function dismiss() {
+      if (closed) return;
+      closed = true;
+      splash.classList.add("fade-out");
+      setTimeout(() => splash.classList.remove("open", "fade-out"), 350);
+    }
+
+    document.getElementById("greetCloseBtn").onclick = dismiss;
+    splash.onclick = dismiss;
+    setTimeout(dismiss, 2600);
+  }
+
+  // ---------- FIRST-LAUNCH 2-STEP WELCOME MENU ----------
   function initOnboarding() {
     const overlay = document.getElementById("onboardingOverlay");
     if (state.onboardingDone) {
-      setTimeout(() => {
-        window.Mascot.say(window.Mascot.greetByTime(), "happy", 4400);
-      }, 600);
+      showTimeGreetingSplash();
       return;
     }
 
     overlay.classList.add("open");
+    const step1 = document.getElementById("onbStep1");
+    const step2 = document.getElementById("onbStep2");
+    const nameInput = document.getElementById("onbNameInput");
     const timeInput = document.getElementById("onbTimeInput");
     const presetBtns = document.querySelectorAll(".preset-btn");
+
+    document.getElementById("onbNextStepBtn").onclick = () => {
+      state.userName = (nameInput.value || "").trim();
+      step1.style.display = "none";
+      step2.style.display = "block";
+    };
 
     presetBtns.forEach(btn => {
       btn.onclick = () => {
@@ -233,7 +277,8 @@
       window.AppBridge.requestNotificationPermission();
       syncReminderNative();
       overlay.classList.remove("open");
-      window.Mascot.say(`Договорились! Буду напоминать каждый день в ${state.reminderTime}. Поехали!`, "happy", 4800);
+      const n = state.userName ? `, ${state.userName}` : "";
+      window.Mascot.say(`Договорились${n}! Буду напоминать каждый день в ${state.reminderTime}. Поехали!`, "happy", 4800);
     };
 
     document.getElementById("onbSkipBtn").onclick = () => {
@@ -375,12 +420,231 @@
     });
   }
 
+
+  // ---------- TATAR WORD-FORMATION EXAMPLES GENERATOR ----------
+  function isSoftTatarWord(word) {
+    const lower = (word || "").toLowerCase();
+    const vowels = lower.match(/[аәоөуүыиеэяюё]/g);
+    if (!vowels || !vowels.length) return false;
+    const lastV = vowels[vowels.length - 1];
+    return "әөүиеэ".includes(lastV);
+  }
+
+  function buildWordExamplesForLesson(lesson) {
+    const out = [];
+    const candidates = (lesson.words || []).filter(w =>
+      w.tt && !w.tt.includes(" ") && !w.tt.includes("!") && !w.tt.includes("?") && w.tt.length >= 2
+    );
+
+    const sample = candidates.slice(0, 3);
+    sample.forEach((w, idx) => {
+      const root = w.tt;
+      const soft = isSoftTatarWord(root);
+      const lastCh = root[root.length - 1].toLowerCase();
+      const isNasal = "мнң".includes(lastCh);
+      const isVoiceless = "птксшчфхц".includes(lastCh);
+
+      if (idx === 0) {
+        const suf = isNasal ? (soft ? "нәр" : "нар") : (soft ? "ләр" : "лар");
+        out.push({
+          root, suf, res: root + suf,
+          rule: "Множественное число",
+          ru: `${w.ru} → (много / мн. ч.)`,
+          ph: w.ph + suf.replace("ә", "э")
+        });
+      } else if (idx === 1) {
+        const suf = isVoiceless ? (soft ? "тә" : "та") : (soft ? "дә" : "да");
+        out.push({
+          root, suf, res: root + suf,
+          rule: "Где? (местный падеж)",
+          ru: `в / на «${w.ru}»`,
+          ph: w.ph + suf.replace("ә", "э")
+        });
+      } else {
+        const suf = soft ? "ме?" : "мы?";
+        out.push({
+          root, suf, res: root + suf,
+          rule: "Вопрос «ли?»",
+          ru: `«${w.ru}» ли?`,
+          ph: w.ph + suf.replace("?", "")
+        });
+      }
+    });
+
+    // Если в уроке в основном фразы — показываем разбор фраз на составные части
+    if (out.length === 0 && lesson.words && lesson.words.length > 0) {
+      lesson.words.slice(0, 3).forEach(w => {
+        const parts = w.tt.split(" ");
+        out.push({
+          root: parts[0],
+          suf: parts.slice(1).join(" ") || (isSoftTatarWord(w.tt) ? "ме?" : "мы?"),
+          res: parts.length > 1 ? w.tt : (w.tt + (isSoftTatarWord(w.tt) ? "ме?" : "мы?")),
+          rule: parts.length > 1 ? "Составление фразы" : "Вопросительная форма",
+          ru: w.ru,
+          ph: w.ph
+        });
+      });
+    }
+    return out;
+  }
+
+  // ---------- KNOWLEDGE CHECK ON RETURN (ПРОВЕРКА ПРОЙДЕННОГО) ----------
+  let reviewQuestions = [];
+  let reviewIdx = 0;
+  let reviewCorrect = 0;
+
+  function startKnowledgeReview(isAutoReturn = false) {
+    const doneIds = new Set(state.completedLessons);
+    const allLessons = getAllLessonsFlat().filter(l => doneIds.has(l.id));
+    if (allLessons.length === 0) {
+      if (!isAutoReturn) {
+        window.Mascot.say("Сначала пройди хотя бы 1 урок — и я проверю твои знания!", "thinking");
+      }
+      return;
+    }
+
+    const poolWords = [];
+    allLessons.forEach(l => (l.words || []).forEach(w => poolWords.push(w)));
+    if (poolWords.length < 2) return;
+
+    // Собираем 3 вопроса из пройденных уроков
+    reviewQuestions = [];
+    const shuffled = poolWords.slice().sort(() => Math.random() - 0.5);
+    const count = Math.min(3, shuffled.length);
+    const allGlobalWords = getAllWordsFlat();
+
+    for (let i = 0; i < count; i++) {
+      const target = shuffled[i];
+      const opts = [target.ru];
+      while (opts.length < 3) {
+        const c = allGlobalWords[Math.floor(Math.random() * allGlobalWords.length)];
+        if (c && !opts.includes(c.ru)) opts.push(c.ru);
+      }
+      opts.sort(() => Math.random() - 0.5);
+      reviewQuestions.push({
+        tt: target.tt,
+        ph: target.ph,
+        ru: target.ru,
+        opts
+      });
+    }
+
+    reviewIdx = 0;
+    reviewCorrect = 0;
+    window.MenuMusic.setInLesson(true);
+    document.getElementById("reviewScreen").classList.add("open");
+    renderReviewStep(isAutoReturn);
+  }
+
+  function closeReview() {
+    document.getElementById("reviewScreen").classList.remove("open");
+    window.MenuMusic.setInLesson(false);
+    saveState();
+  }
+
+  function renderReviewStep(isAutoReturn) {
+    const body = document.getElementById("reviewBody");
+    if (reviewIdx >= reviewQuestions.length) {
+      state.xp += 15;
+      updateStreak();
+      saveState();
+      window.AppBridge.sfxWin();
+      window.Mascot.proud(`Отличное повторение! Верно: ${reviewCorrect}/${reviewQuestions.length}. Огонёк 🔥 сохранён!`);
+      body.innerHTML = `
+        <div class="card" style="text-align:center;padding:28px 16px;">
+          <div style="font-size:46px;">🔥</div>
+          <h2>Знания проверены!</h2>
+          <p class="muted">Правильных ответов: <b>${reviewCorrect} из ${reviewQuestions.length}</b>.<br/>Твой огонёк (${state.streak} дн.) в безопасности!</p>
+          <div style="font-weight:800;color:var(--primary);font-size:18px;margin:12px 0;">+15 XP</div>
+          <button class="btn" id="reviewDoneBtn">Перейти к урокам</button>
+        </div>
+      `;
+      document.getElementById("reviewDoneBtn").onclick = closeReview;
+      return;
+    }
+
+    const q = reviewQuestions[reviewIdx];
+    body.innerHTML = `
+      ${isAutoReturn && reviewIdx === 0 ? `
+        <div class="card" style="background:var(--gold-container);border-color:var(--gold-light);margin-bottom:12px;">
+          <div style="font-weight:800;color:var(--gold);">🔥 С возвращением! Проверим пройденное</div>
+          <div class="muted" style="margin-top:2px;">Короткая разминка из 3 слов по твоим пройденным урокам, чтобы не забыть и сохранить огонёк.</div>
+        </div>
+      ` : ""}
+      <span class="step-tag">Повторение • Вопрос ${reviewIdx + 1} из ${reviewQuestions.length}</span>
+      <div class="card" style="text-align:center;">
+        <div class="word-tt" style="font-size:24px;">${q.tt}</div>
+        ${state.showHints ? `<div class="word-trans" style="margin-top:4px;">[${q.ph}]</div>` : ""}
+        <div style="margin-top:10px;">
+          <button class="btn btn-secondary btn-small" id="revSpeakBtn">🔊 Прослушать</button>
+        </div>
+      </div>
+      <div id="revOpts"></div>
+      <div id="revFb" class="feedback-box"></div>
+      <button class="btn" id="revNextBtn" style="display:none;margin-top:10px;">Дальше →</button>
+    `;
+
+    document.getElementById("revSpeakBtn").onclick = () => { trackListen(); window.AppBridge.speak(q.tt, q.ph, false); };
+    const box = document.getElementById("revOpts");
+    let locked = false;
+
+    q.opts.forEach(opt => {
+      const b = document.createElement("button");
+      b.className = "opt-btn";
+      b.textContent = opt;
+      b.onclick = () => {
+        if (locked) return;
+        locked = true;
+        const fb = document.getElementById("revFb");
+        if (opt === q.ru) {
+          b.classList.add("correct");
+          reviewCorrect++;
+          fb.className = "feedback-box ok";
+          fb.textContent = "Верно! Память отличная!";
+          window.AppBridge.sfxOk();
+          window.Mascot.cheer();
+        } else {
+          b.classList.add("wrong");
+          fb.className = "feedback-box err";
+          fb.textContent = `Правильный перевод: ${q.ru}`;
+          window.AppBridge.sfxErr();
+          window.Mascot.encourage();
+        }
+        document.getElementById("revNextBtn").style.display = "inline-flex";
+      };
+      box.appendChild(b);
+    });
+
+    document.getElementById("revNextBtn").onclick = () => {
+      reviewIdx++;
+      renderReviewStep(isAutoReturn);
+    };
+  }
+
+  function checkReturningUser() {
+    const now = Date.now();
+    const prev = state.lastOpenTs || 0;
+    const hoursAway = prev > 0 ? (now - prev) / 3600000 : 0;
+    state.lastOpenTs = now;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    if (!state.onboardingDone) return;
+
+    // Если пользователь уже проходил уроки и не заходил >= 12 часов — запускаем проверку знаний и напоминаем про огонёк
+    if (state.completedLessons.length > 0 && hoursAway >= 12) {
+      setTimeout(() => {
+        startKnowledgeReview(true);
+      }, 700);
+    }
+  }
+
   // ---------- LESSON PLAYER ----------
   function startLesson(lesson) {
     activeLesson = lesson;
     lessonSteps = [
       { type: "theory", data: lesson.theory, title: lesson.title },
       { type: "words", data: lesson.words },
+      { type: "wordbuild", data: buildWordExamplesForLesson(lesson) },
       ...lesson.quiz.map(q => ({ type: "quiz", data: q })),
       ...lesson.sentences.map(s => ({ type: "sentence", data: s }))
     ];
@@ -406,6 +670,8 @@
   };
 
   window.handleAndroidBack = function () {
+    const rev = document.getElementById("reviewScreen");
+    if (rev && rev.classList.contains("open")) { closeReview(); return true; }
     const match = document.getElementById("matchScreen");
     if (match && match.classList.contains("open")) { closeMatchGame(); return true; }
     const blitz = document.getElementById("blitzScreen");
@@ -464,6 +730,41 @@
       const next = document.createElement("button");
       next.className = "btn";
       next.textContent = "Закрепить на практике →";
+      next.onclick = nextStep;
+      body.appendChild(next);
+    } else if (step.type === "wordbuild") {
+      body.innerHTML = `<span class="step-tag">Шаг 2.5 • Примеры составления слов</span>
+        <p class="muted" style="margin:0 0 12px;">Смотри, как к словам этого урока приклеиваются окончания по закону гармонии гласных:</p>`;
+      step.data.forEach(ex => {
+        const card = document.createElement("div");
+        card.className = "wb-card";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:5px;">${ex.rule}</div>
+              <div class="wb-formula">
+                <span class="wb-root">${ex.root}</span>
+                <span style="font-weight:800;color:var(--text-muted);">+</span>
+                <span class="wb-suf">${ex.suf}</span>
+                <span style="font-weight:800;color:var(--text-muted);">=</span>
+                <span class="wb-res">${ex.res}</span>
+              </div>
+              <div class="word-ru">${ex.ru} ${state.showHints ? `<span class="word-trans">[${ex.ph}]</span>` : ""}</div>
+            </div>
+            <div class="audio-btns">
+              <button class="btn btn-secondary btn-small">🔊</button>
+              <button class="btn btn-secondary btn-small">🐢</button>
+            </div>
+          </div>
+        `;
+        const btns = card.querySelectorAll("button");
+        btns[0].onclick = () => { trackListen(); window.AppBridge.speak(ex.res, ex.ph, false); };
+        btns[1].onclick = () => { trackListen(); window.AppBridge.speak(ex.res, ex.ph, true); };
+        body.appendChild(card);
+      });
+      const next = document.createElement("button");
+      next.className = "btn";
+      next.textContent = "Перейти к проверке →";
       next.onclick = nextStep;
       body.appendChild(next);
     } else if (step.type === "quiz") {
@@ -976,6 +1277,8 @@
     document.getElementById("closeBlitzBtn").onclick = closeBlitz;
     document.getElementById("startMatchBtn").onclick = startMatchGame;
     document.getElementById("closeMatchBtn").onclick = closeMatchGame;
+    document.getElementById("startReviewBtn").onclick = () => startKnowledgeReview(false);
+    document.getElementById("closeReviewBtn").onclick = closeReview;
 
     document.getElementById("pinBigWidgetBtn").onclick = () => {
       syncWidget();
@@ -1208,6 +1511,7 @@
     initSettings();
     initNav();
     initOnboarding();
+    checkReturningUser();
     syncWidget();
     startStudyTimer();
   });

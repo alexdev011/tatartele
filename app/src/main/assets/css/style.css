@@ -1207,3 +1207,108 @@ body {
   border-color: var(--err);
   background: var(--err-bg);
 }
+
+
+/* ===== WORD FORMATION / EXAMPLES CARDS ===== */
+.wb-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 13px 14px;
+  margin-bottom: 10px;
+}
+
+.wb-formula {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.wb-root {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.wb-suf {
+  background: var(--gold-container);
+  color: var(--gold);
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.wb-res {
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--text);
+}
+
+
+/* ===== TIME-OF-DAY GREETING SPLASH SCREEN ===== */
+.greeting-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  text-align: center;
+  color: #FFFFFF;
+  background: linear-gradient(160deg, #0F766E, #14B8A6);
+  transition: opacity 0.35s ease;
+}
+
+.greeting-splash.open {
+  display: flex;
+}
+
+.greeting-splash.morning { background: linear-gradient(160deg, #0F766E, #F59E0B); }
+.greeting-splash.day     { background: linear-gradient(160deg, #0F766E, #14B8A6); }
+.greeting-splash.evening { background: linear-gradient(160deg, #1E3A8A, #0F766E); }
+.greeting-splash.night   { background: linear-gradient(160deg, #0F172A, #134E4A); }
+
+.greeting-splash.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.greeting-mascot {
+  width: 124px;
+  height: 146px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.25));
+}
+
+.greeting-tt {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 5px 14px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.greeting-ru {
+  font-size: 26px;
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+
+.greeting-sub {
+  font-size: 14px;
+  opacity: 0.92;
+  max-width: 300px;
+  line-height: 1.45;
+  margin: 0 0 24px;
+}

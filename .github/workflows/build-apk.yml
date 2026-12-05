@@ -1,4 +1,4 @@
-name: Build TatarTele Android APK (v11)
+name: Build TatarTele Android APK (v12)
 
 on:
   push:

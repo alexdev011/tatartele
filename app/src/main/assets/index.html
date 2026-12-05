@@ -161,6 +161,10 @@
 
       <div class="card">
         <h2>📖 Словарь курса</h2>
+        <div class="dict-filter-row">
+          <button class="dict-filter-btn active" id="dictAllBtn">Все слова</button>
+          <button class="dict-filter-btn" id="dictFavBtn">⭐ Избранное</button>
+        </div>
         <input id="dictSearch" class="input-field" placeholder="Поиск по татарскому или русскому слову..." />
         <div id="dictList" style="margin-top:10px;"></div>
       </div>
@@ -177,6 +181,10 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
           <button class="btn btn-gold" id="startBlitzBtn">⚡ Блиц</button>
           <button class="btn btn-secondary" id="startMatchBtn">🎮 Найди пару</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+          <button class="btn btn-secondary" id="startFlashBtn">🃏 Карточки</button>
+          <button class="btn btn-secondary" id="startListenBtn">🎧 Аудирование</button>
         </div>
         <button class="btn btn-secondary" id="startReviewBtn" style="margin-top:8px;">🔄 Проверить знания по пройденному</button>
       </div>
@@ -271,6 +279,24 @@
       <div style="font-weight:800;font-size:15px;">🔄 Проверка знаний (+15 XP)</div>
     </div>
     <div class="lesson-body" id="reviewBody"></div>
+  </div>
+
+  <!-- FLASHCARDS OVERLAY -->
+  <div class="lesson-screen" id="flashScreen">
+    <div class="lesson-top">
+      <button class="btn btn-secondary btn-small" id="closeFlashBtn">✕</button>
+      <div style="font-weight:800;font-size:15px;">🃏 Карточки слов</div>
+    </div>
+    <div class="lesson-body" id="flashBody"></div>
+  </div>
+
+  <!-- LISTENING TRAINER OVERLAY -->
+  <div class="lesson-screen" id="listenScreen">
+    <div class="lesson-top">
+      <button class="btn btn-secondary btn-small" id="closeListenBtn">✕</button>
+      <div style="font-weight:800;font-size:15px;">🎧 Аудирование (+10 XP)</div>
+    </div>
+    <div class="lesson-body" id="listenBody"></div>
   </div>
 
   <!-- SIMPLIFIED TATAR MASCOT ON THE SIDE -->

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Татар теле — с нуля до C1</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- FIRST-LAUNCH REMINDER ONBOARDING -->
+  <div class="onboarding-overlay" id="onboardingOverlay">
+    <div class="onboarding-card">
+      <img src="img/mascot_happy.svg" alt="Маскот" class="onboarding-mascot" />
+      <h2 style="margin:4px 0 6px;">Сәлам! Добро пожаловать!</h2>
+      <p class="muted" style="margin-bottom:12px;">
+        Выбери удобное время, чтобы я каждый день напоминал повторить старые слова и выучить новое. Всё работает без интернета!
+      </p>
+
+      <div class="time-presets">
+        <button class="preset-btn" data-time="09:00">🌅 Утром • 09:00</button>
+        <button class="preset-btn" data-time="14:00">☀️ Днём • 14:00</button>
+        <button class="preset-btn selected" data-time="19:00">🌆 Вечером • 19:00</button>
+        <button class="preset-btn" data-time="21:30">🌙 Перед сном • 21:30</button>
+      </div>
+
+      <div class="onboarding-time-box">
+        <span>Или своё время:</span>
+        <input type="time" id="onbTimeInput" value="19:00" style="padding:6px 10px;border-radius:10px;border:1.5px solid var(--primary-light);font-weight:700;font-size:15px;" />
+      </div>
+
+      <button class="btn" id="onbSaveBtn">Сохранить и начать с нуля</button>
+      <button class="btn btn-ghost" id="onbSkipBtn" style="margin-top:6px;">Пропустить, настрою позже</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-title">
+      <span>Татар теле</span>
+      <span class="topbar-sub" id="levelSub">Уровень: A0 • Оффлайн</span>
+    </div>
+    <div class="topbar-stats">
+      <div class="pill">🔥 <span id="streakVal">1</span></div>
+      <div class="pill">⭐ <span id="xpVal">0</span> XP</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: LESSONS -->
+    <section id="tabLessons" class="tab-section active">
+      <div id="lessonsList"></div>
+    </section>
+
+    <!-- TAB 2: SENTENCE BUILDER -->
+    <section id="tabPhrases" class="tab-section">
+      <div class="card">
+        <h2>Конструктор предложений</h2>
+        <p class="muted">Собирай свои мысли по-татарски: выбери кто, когда, что и какое действие совершает.</p>
+        <select id="sbSub" class="builder-select"></select>
+        <select id="sbTime" class="builder-select"></select>
+        <select id="sbObj" class="builder-select"></select>
+        <select id="sbVerb" class="builder-select"></select>
+
+        <div class="card" style="background:var(--bg);margin-top:8px;">
+          <div class="word-tt" id="sbResultTt"></div>
+          <div class="word-ph" id="sbResultPh"></div>
+          <div class="word-ru" id="sbResultRu" style="margin-top:6px;"></div>
+          <button class="btn btn-secondary btn-small" id="sbSpeakBtn" style="margin-top:10px;">🔊 Озвучить фразу</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Напиши свою мысль на татарском</h3>
+        <input id="myThoughtInput" class="input-field" placeholder="Например: Мин бүген татар телен өйрәнәм" />
+        <div class="tatar-kbd">
+          <button class="kbd-key">ә</button>
+          <button class="kbd-key">ө</button>
+          <button class="kbd-key">ү</button>
+          <button class="kbd-key">җ</button>
+          <button class="kbd-key">ң</button>
+          <button class="kbd-key">һ</button>
+        </div>
+        <button class="btn" id="saveThoughtBtn">Сохранить фразу в блокнот</button>
+        <div id="myNotesList" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ALPHABET & DICTIONARY -->
+    <section id="tabDict" class="tab-section">
+      <div class="card">
+        <h2>Татарский алфавит (39 букв)</h2>
+        <p class="muted" id="alphaNote">Нажми на любую букву, чтобы услышать и прочитать подсказку. Жёлтым выделены 6 особых букв.</p>
+        <div class="alpha-grid" id="alphaGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Словарь курса</h2>
+        <input id="dictSearch" class="input-field" placeholder="Поиск по татарскому или русскому слову..." />
+        <div id="dictList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROGRESS & REMINDERS -->
+    <section id="tabProgress" class="tab-section">
+      <div class="card">
+        <h2>Твой прогресс (A0 → C1)</h2>
+        <div class="muted" id="progLessons">0 из 0 уроков</div>
+        <div class="progress-track" style="margin-top:8px;">
+          <div class="progress-fill" id="progBar"></div>
+        </div>
+        <div class="cefr-track" id="cefrTrack"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ежедневные напоминания</h2>
+        <p class="muted">Приложение работает полностью без интернета и само напомнит повторить старое и выучить новое.</p>
+        <div class="setting-row">
+          <span>Напоминать каждый день</span>
+          <input type="checkbox" id="remToggle" style="width:22px;height:22px;" />
+        </div>
+        <div class="setting-row">
+          <span>Время напоминания</span>
+          <input type="time" id="remTime" value="19:00" style="padding:6px;border-radius:8px;border:1px solid var(--border);" />
+        </div>
+        <button class="btn btn-secondary" id="testNotifBtn" style="margin-top:10px;">🔔 Проверить уведомление сейчас</button>
+      </div>
+
+      <div class="card">
+        <h2>Настройки обучения</h2>
+        <div class="setting-row">
+          <span>Свободный доступ ко всем урокам</span>
+          <input type="checkbox" id="freeModeToggle" style="width:22px;height:22px;" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LESSON PLAYER -->
+  <div class="lesson-screen" id="lessonScreen">
+    <div class="lesson-top">
+      <button class="btn btn-secondary btn-small" id="closeLessonBtn">✕</button>
+      <div class="progress-track"><div class="progress-fill" id="lessonProgress"></div></div>
+    </div>
+    <div class="lesson-body" id="lessonBody"></div>
+  </div>
+
+  <!-- MASCOT ON THE SIDE -->
+  <div class="mascot-dock">
+    <div class="mascot-bubble" id="mascotBubble"></div>
+    <button class="mascot-btn" id="mascotBtn" title="Нажми для совета, двойной тап — припрятать сбоку">
+      <img id="mascotImg" src="img/mascot_neutral.svg" alt="Маскот" />
+    </button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="tabLessons"><span class="nav-icon">📚</span>Уроки</button>
+    <button class="nav-item" data-tab="tabPhrases"><span class="nav-icon">✍️</span>Фразы</button>
+    <button class="nav-item" data-tab="tabDict"><span class="nav-icon">🔤</span>Словарь</button>
+    <button class="nav-item" data-tab="tabProgress"><span class="nav-icon">📈</span>Прогресс</button>
+  </nav>
+
+  <!-- MODULAR SCRIPTS -->
+  <script src="js/bridge.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/data/alphabet.js"></script>
+  <script src="js/data/lessons.js"></script>
+  <script src="js/data/sentences.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

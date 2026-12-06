@@ -1,4 +1,4 @@
-name: Build & Release TatarTele APK (v18)
+name: Build & Release TatarTele APK (v19)
 
 on:
   push:

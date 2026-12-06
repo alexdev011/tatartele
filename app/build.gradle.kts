@@ -11,13 +11,30 @@ android {
         applicationId = "com.tatartele.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 13
-        versionName = "2.1.0"
+        versionCode = 14
+        versionName = "2.2.0"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("tatar_stable.jks")
+            storePassword = "tatartele_stable_key"
+            keyAlias = "tatartele"
+            keyPassword = "tatartele_stable_key"
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -151,6 +151,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html, body, button, a, input, select, label {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
   font-family: Inter, Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -1030,9 +1034,10 @@ body {
 }
 
 .mascot-bubble {
-  pointer-events: auto;
+  pointer-events: none;
+  visibility: hidden;
   background: var(--surface);
-  border: 2px solid var(--primary-light);
+  border: 1.5px solid var(--primary-light);
   color: var(--text);
   border-radius: 16px 16px 4px 16px;
   padding: 9px 12px;
@@ -1045,10 +1050,12 @@ body {
   margin-bottom: 4px;
   opacity: 0;
   transform: translateY(8px) scale(0.95);
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
 }
 
 .mascot-bubble.show {
+  pointer-events: auto;
+  visibility: visible;
   opacity: 1;
   transform: translateY(0) scale(1);
 }
@@ -1403,4 +1410,149 @@ body {
 
 .listen-big-btn:active {
   transform: scale(0.95);
+}
+
+
+/* ===== CLEAN INLINE SVG ICONS (NON-AI LOOK) ===== */
+.ico {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.ico-sm {
+  width: 14px;
+  height: 14px;
+}
+
+.ico-lg {
+  width: 20px;
+  height: 20px;
+}
+
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 15px;
+}
+
+/* ===== 2x2 STATS GRID (WORDS TODAY / ALL TIME) ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.stat-box {
+  background: var(--surface-variant);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 11px 12px;
+}
+
+.stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.15;
+}
+
+.stat-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* ===== 7-DAY ACTIVITY CALENDAR ===== */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 2px;
+  border-radius: 14px;
+  background: var(--surface-variant);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.week-day.active {
+  background: var(--primary-container);
+  border-color: var(--primary);
+  color: var(--on-primary-container);
+}
+
+.week-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.week-day.active .week-dot {
+  background: var(--primary);
+}
+
+/* ===== GRAMMAR CHEATSHEET TABLES ===== */
+.gram-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.gram-table th, .gram-table td {
+  text-align: left;
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gram-table th {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.gram-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* ===== UPDATER & BACKUP ===== */
+.btn:disabled, .btn.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.update-status {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-variant);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+  display: none;
+}
+
+.update-status.show {
+  display: block;
 }

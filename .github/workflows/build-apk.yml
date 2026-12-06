@@ -1,9 +1,12 @@
-name: Build TatarTele Android APK (v12)
+name: Build & Release TatarTele APK (v13)
 
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -50,11 +53,26 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
+      - name: Build Debug APK (signed with stable keystore for seamless updates)
         run: gradle assembleDebug
+
+      - name: Extract app version & prepare APK filename
+        id: ver
+        run: |
+          VER=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/debug/app-debug.apk "TatarTele-v${VER}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: TatarTele-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: TatarTele-v${{ steps.ver.outputs.version }}.apk
+
+      - name: Publish GitHub Release (for In-App Updates)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: TatarTele v${{ steps.ver.outputs.version }}
+          files: TatarTele-v${{ steps.ver.outputs.version }}.apk
+          generate_release_notes: true

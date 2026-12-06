@@ -153,6 +153,29 @@ window.AppBridge = (function () {
     return false;
   }
 
+  function getAppVersion() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.getAppVersion === 'function') {
+      return String(window.AndroidBridge.getAppVersion());
+    }
+    return "2.2.0";
+  }
+
+  function checkForUpdate(repoSlug) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.checkForUpdate === 'function') {
+      window.AndroidBridge.checkForUpdate(String(repoSlug || ""));
+      return true;
+    }
+    return false;
+  }
+
+  function downloadAndInstallUpdate(apkUrl) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.downloadAndInstallUpdate === 'function') {
+      window.AndroidBridge.downloadAndInstallUpdate(String(apkUrl || ""));
+      return true;
+    }
+    return false;
+  }
+
   function setDarkTheme(isDark) {
     if (window.AndroidBridge && typeof window.AndroidBridge.setDarkTheme === 'function') {
       window.AndroidBridge.setDarkTheme(!!isDark);
@@ -167,6 +190,9 @@ window.AppBridge = (function () {
     testNotification,
     syncWidgetData,
     pinWidget,
+    getAppVersion,
+    checkForUpdate,
+    downloadAndInstallUpdate,
     setDarkTheme,
     sfxOk() { playTone(587, 0.11); setTimeout(() => playTone(880, 0.18), 85); },
     sfxErr() { playTone(220, 0.2, 'triangle'); },

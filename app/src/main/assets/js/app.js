@@ -1,35 +1,48 @@
 (function () {
   const STORAGE_KEY = "tatartele_state_v8";
+  const FLASH_DAILY_XP_CAP = 30;
+  const FLASH_XP_PER_WORD = 3;
 
-  // Дорога наград (сундуки за пройденные уроки) — ТОЛЬКО эксклюзивные награды, которых нет в магазине XP!
+  // Минималистичные SVG-иконки вместо нейросетевых эмодзи
+  const ICO = {
+    vol: `<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+    play: `<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+    lock: `<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+    check: `<svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+    gift: `<svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>`,
+    sun: `<svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
+    moon: `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    musicOn: `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+    musicOff: `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`
+  };
+
+  // Дорога наград (эксклюзивные награды сундуков)
   const ROAD_MILESTONES = [
-    { id: "r_1",  req: 1,  badge: "Старт",      title: "Стартовый сундук 🎁",       desc: "+40 XP за первый пройденный урок!",           xp: 40 },
-    { id: "r_12", req: 12, badge: "Уровень A0", title: "Сундук уровня A0 🏆",       desc: "Тюбетейка «Золотая Казань» + Блиц-режим!",    xp: 80,  unlockHat: "gold",   unlockBlitz: true },
-    { id: "r_25", req: 25, badge: "Уровень A1", title: "Сундук уровня A1 🏆",       desc: "Тема «Золотая осень» + 120 XP",               xp: 120, unlockPalette: "gold" },
-    { id: "r_38", req: 38, badge: "Уровень A2", title: "Сундук уровня A2 🏆",       desc: "Тюбетейка «Бархатная бордо» + 150 XP",        xp: 150, unlockHat: "ruby" },
-    { id: "r_51", req: 51, badge: "Уровень B1", title: "Сундук уровня B1 🏆",       desc: "Тема «Синяя Волга» + 200 XP",                 xp: 200, unlockPalette: "kazan" },
-    { id: "r_63", req: 63, badge: "Уровень B2", title: "Сундук уровня B2 🏆",       desc: "Тюбетейка «Ночная королевская» + 250 XP",     xp: 250, unlockHat: "royal" },
-    { id: "r_75", req: 75, badge: "Уровень C1", title: "Главный сундук Мастера 👑", desc: "Тема «Фиолетовый закат» + 500 XP!",           xp: 500, unlockPalette: "sunset" }
+    { id: "r_1",  req: 1,  badge: "Старт",      title: "Стартовый сундук",        desc: "+40 XP за первый пройденный урок",           xp: 40 },
+    { id: "r_12", req: 12, badge: "Уровень A0", title: "Сундук уровня A0",        desc: "Тюбетейка «Золотая Казань» + Блиц-режим",    xp: 80,  unlockHat: "gold",   unlockBlitz: true },
+    { id: "r_25", req: 25, badge: "Уровень A1", title: "Сундук уровня A1",        desc: "Тема «Золотая осень» + 120 XP",              xp: 120, unlockPalette: "gold" },
+    { id: "r_38", req: 38, badge: "Уровень A2", title: "Сундук уровня A2",        desc: "Тюбетейка «Бархатная бордо» + 150 XP",       xp: 150, unlockHat: "ruby" },
+    { id: "r_51", req: 51, badge: "Уровень B1", title: "Сундук уровня B1",        desc: "Тема «Синяя Волга» + 200 XP",                xp: 200, unlockPalette: "kazan" },
+    { id: "r_63", req: 63, badge: "Уровень B2", title: "Сундук уровня B2",        desc: "Тюбетейка «Ночная королевская» + 250 XP",    xp: 250, unlockHat: "royal" },
+    { id: "r_75", req: 75, badge: "Уровень C1", title: "Сундук уровня C1",        desc: "Тема «Фиолетовый закат» + 500 XP",           xp: 500, unlockPalette: "sunset" }
   ];
 
-  // Тюбетейки: source = 'free' | 'xp' (только за опыт) | 'road' (только из сундука на Дороге!)
   const HATS = [
-    { id: "emerald", name: "Изумрудная",         source: "free", reqText: "Базовая",          main: "#0F766E", trim: "#F59E0B" },
-    { id: "sky",     name: "Небесно-синяя",      source: "xp",   cost: 150,                   main: "#1D4ED8", trim: "#93C5FD" },
-    { id: "mint",    name: "Степной ветер",      source: "xp",   cost: 350,                   main: "#0D9488", trim: "#FDE047" },
-    { id: "gold",    name: "Золотая Казань",     source: "road", reqText: "Сундук A0 (12 ур)",main: "#B45309", trim: "#FDE047" },
-    { id: "ruby",    name: "Бархатная бордо",    source: "road", reqText: "Сундук A2 (38 ур)",main: "#9F1239", trim: "#FBBF24" },
-    { id: "royal",   name: "Ночная королевская", source: "road", reqText: "Сундук B2 (63 ур)",main: "#1E293B", trim: "#F59E0B" }
+    { id: "emerald", name: "Изумрудная",         source: "free", reqText: "Базовая",           main: "#0F766E", trim: "#F59E0B" },
+    { id: "sky",     name: "Небесно-синяя",      source: "xp",   cost: 150,                    main: "#1D4ED8", trim: "#93C5FD" },
+    { id: "mint",    name: "Степной ветер",      source: "xp",   cost: 350,                    main: "#0D9488", trim: "#FDE047" },
+    { id: "gold",    name: "Золотая Казань",     source: "road", reqText: "Сундук A0 (12 ур)", main: "#B45309", trim: "#FDE047" },
+    { id: "ruby",    name: "Бархатная бордо",    source: "road", reqText: "Сундук A2 (38 ур)", main: "#9F1239", trim: "#FBBF24" },
+    { id: "royal",   name: "Ночная королевская", source: "road", reqText: "Сундук B2 (63 ур)", main: "#1E293B", trim: "#F59E0B" }
   ];
 
-  // Цветовые темы (все работают и в светлом, и в тёмном режиме!)
   const PALETTES = [
-    { id: "default",    name: "Изумрудная",      source: "free", reqText: "Базовая",          color: "#0F766E" },
-    { id: "forest",     name: "Лесной мох",      source: "xp",   cost: 180,                   color: "#15803D" },
-    { id: "terracotta", name: "Терракота",       source: "xp",   cost: 380,                   color: "#C2410C" },
-    { id: "gold",       name: "Золотая осень",   source: "road", reqText: "Сундук A1 (25 ур)",color: "#B45309" },
-    { id: "kazan",      name: "Синяя Волга",     source: "road", reqText: "Сундук B1 (51 ур)",color: "#1D4ED8" },
-    { id: "sunset",     name: "Фиолетовый закат",source: "road", reqText: "Сундук C1 (75 ур)",color: "#7C3AED" }
+    { id: "default",    name: "Изумрудная",       source: "free", reqText: "Базовая",           color: "#0F766E" },
+    { id: "forest",     name: "Лесной мох",       source: "xp",   cost: 180,                    color: "#15803D" },
+    { id: "terracotta", name: "Терракота",        source: "xp",   cost: 380,                    color: "#C2410C" },
+    { id: "gold",       name: "Золотая осень",    source: "road", reqText: "Сундук A1 (25 ур)", color: "#B45309" },
+    { id: "kazan",      name: "Синяя Волга",      source: "road", reqText: "Сундук B1 (51 ур)", color: "#1D4ED8" },
+    { id: "sunset",     name: "Фиолетовый закат", source: "road", reqText: "Сундук C1 (75 ур)", color: "#7C3AED" }
   ];
 
   const defaultState = {
@@ -37,7 +50,10 @@
     streak: 1,
     lastStudyDate: null,
     studySecondsTotal: 0,
+    studyDays: [],
     completedLessons: [],
+    wordsAll: [],
+    wordsToday: [],
     claimedRewards: [],
     unlockedHats: ["emerald"],
     unlockedPalettes: ["default"],
@@ -57,9 +73,12 @@
     dailyListens: 0,
     dailyGames: 0,
     dailyClaimed: [],
+    flashXpToday: 0,
+    flashRewardedToday: [],
     wotdClaimedDate: null,
     lastOpenTs: 0,
     userName: "",
+    updateRepo: "",
     favoriteWords: [],
     myNotes: []
   };
@@ -68,16 +87,30 @@
   let activeLesson = null;
   let lessonSteps = [];
   let currentStepIdx = 0;
+  let widgetSyncTimer = null;
+  let pendingUpdateApkUrl = "";
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
 
   function ensureDailyReset(s) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayStr();
     if (s.dailyDate !== today) {
       s.dailyDate = today;
       s.dailyLessons = 0;
       s.dailyListens = 0;
       s.dailyGames = 0;
       s.dailyClaimed = [];
+      s.wordsToday = [];
+      s.flashXpToday = 0;
+      s.flashRewardedToday = [];
     }
+    if (!Array.isArray(s.wordsAll)) s.wordsAll = [];
+    if (!Array.isArray(s.wordsToday)) s.wordsToday = [];
+    if (!Array.isArray(s.studyDays)) s.studyDays = [];
+    if (!Array.isArray(s.flashRewardedToday)) s.flashRewardedToday = [];
+    if (!Array.isArray(s.favoriteWords)) s.favoriteWords = [];
     return s;
   }
 
@@ -86,7 +119,7 @@
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("tatartele_state_v7");
       return ensureDailyReset(raw ? Object.assign({}, defaultState, JSON.parse(raw)) : Object.assign({}, defaultState));
     } catch (_) {
-      return Object.assign({}, defaultState);
+      return ensureDailyReset(Object.assign({}, defaultState));
     }
   }
 
@@ -98,13 +131,27 @@
     return m === 0 ? `${h} ч` : `${h} ч ${m} мин`;
   }
 
-  function syncWidget() {
+  function recordWordPracticed(tt) {
+    if (!tt) return;
+    ensureDailyReset(state);
+    const norm = String(tt).trim().toLowerCase();
+    if (!norm) return;
+    if (!state.wordsToday.includes(norm)) state.wordsToday.push(norm);
+    if (!state.wordsAll.includes(norm)) state.wordsAll.push(norm);
+    const t = todayStr();
+    if (!state.studyDays.includes(t)) {
+      state.studyDays.push(t);
+      if (state.studyDays.length > 60) state.studyDays = state.studyDays.slice(-60);
+    }
+  }
+
+  function syncWidgetNow() {
     const flat = getAllLessonsFlat();
     const total = flat.length;
     const done = state.completedLessons.length;
     const nextIdx = flat.findIndex(l => !state.completedLessons.includes(l.id));
     const currentLessonNum = nextIdx === -1 ? total : (nextIdx + 1);
-    const currentLessonTitle = nextIdx === -1 ? "Все 75 уроков пройдены!" : flat[nextIdx].title;
+    const currentLessonTitle = nextIdx === -1 ? "Все 75 уроков пройдены" : flat[nextIdx].title;
     const studyMins = Math.floor((state.studySecondsTotal || 0) / 60);
 
     window.AppBridge.syncWidgetData(
@@ -119,21 +166,30 @@
     );
   }
 
-  function saveState() {
+  function syncWidgetDebounced() {
+    clearTimeout(widgetSyncTimer);
+    widgetSyncTimer = setTimeout(syncWidgetNow, 300);
+  }
+
+  function saveState(fullRerender = false) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     renderHeader();
-    renderRoadTab();
-    renderProgressTab();
-    syncWidget();
+    if (fullRerender) {
+      renderRoadTab();
+      renderProgressTab();
+    } else {
+      updateProgressCountersOnly();
+    }
+    syncWidgetDebounced();
   }
 
   function applyAppearance() {
     document.documentElement.setAttribute("data-theme", state.darkTheme ? "dark" : "light");
     document.documentElement.setAttribute("data-palette", state.activePalette || "default");
     const themeBtn = document.getElementById("themeToggleBtn");
-    if (themeBtn) themeBtn.textContent = state.darkTheme ? "☀️" : "🌙";
+    if (themeBtn) themeBtn.innerHTML = state.darkTheme ? ICO.sun : ICO.moon;
     const musicBtn = document.getElementById("musicToggleBtn");
-    if (musicBtn) musicBtn.textContent = state.musicEnabled ? "🎵" : "🔇";
+    if (musicBtn) musicBtn.innerHTML = state.musicEnabled ? ICO.musicOn : ICO.musicOff;
     const hintsEl = document.getElementById("hintsToggle");
     if (hintsEl) hintsEl.checked = state.showHints;
 
@@ -148,7 +204,8 @@
   }
 
   function updateStreak() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayStr();
+    if (!state.studyDays.includes(today)) state.studyDays.push(today);
     if (state.lastStudyDate === today) return;
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     state.streak = (state.lastStudyDate === yesterday) ? state.streak + 1 : 1;
@@ -189,15 +246,14 @@
     return current;
   }
 
-  // Трекер реального времени занятий (тикает каждые 15 секунд, пока приложение открыто)
   function startStudyTimer() {
     setInterval(() => {
       if (document.hidden) return;
       state.studySecondsTotal = (state.studySecondsTotal || 0) + 15;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (state.studySecondsTotal % 60 === 0) {
-        renderProgressTab();
-        syncWidget();
+        updateProgressCountersOnly();
+        syncWidgetDebounced();
       }
     }, 15000);
   }
@@ -209,13 +265,13 @@
     const h = new Date().getHours();
     const namePart = state.userName ? `, ${state.userName}` : "";
 
-    let cls = "day", tt = "Хәерле көн!", ru = `Доброго дня${namePart}!`, sub = "Отличное время, чтобы выучить пару новых татарских слов.";
+    let cls = "day", tt = "Хәерле көн!", ru = `Доброго дня${namePart}`, sub = "Хорошее время повторить слова или пройти новый урок.";
     if (h >= 5 && h < 12) {
-      cls = "morning"; tt = "Хәерле иртә!"; ru = `Доброго утра${namePart}!`; sub = "Начни день с 5 минут татарского и сохрани огонёк 🔥";
+      cls = "morning"; tt = "Хәерле иртә!"; ru = `Доброго утра${namePart}`; sub = "Пять минут татарского с утра — и серия дней в порядке.";
     } else if (h >= 18 && h < 23) {
-      cls = "evening"; tt = "Хәерле кич!"; ru = `Доброго вечера${namePart}!`; sub = "Спокойный вечерний урок поможет закрепить знания.";
+      cls = "evening"; tt = "Хәерле кич!"; ru = `Доброго вечера${namePart}`; sub = "Спокойный вечерний урок поможет закрепить материал.";
     } else if (h >= 23 || h < 5) {
-      cls = "night"; tt = "Тыныч төн!"; ru = `Доброй ночи${namePart}!`; sub = "Тихая минутка с татарским перед сном.";
+      cls = "night"; tt = "Тыныч төн!"; ru = `Доброй ночи${namePart}`; sub = "Тихая минутка с татарским перед сном.";
     }
 
     splash.classList.remove("morning", "day", "evening", "night", "fade-out");
@@ -229,12 +285,12 @@
       if (closed) return;
       closed = true;
       splash.classList.add("fade-out");
-      setTimeout(() => splash.classList.remove("open", "fade-out"), 350);
+      setTimeout(() => splash.classList.remove("open", "fade-out"), 260);
     }
 
     document.getElementById("greetCloseBtn").onclick = dismiss;
     splash.onclick = dismiss;
-    setTimeout(dismiss, 2600);
+    setTimeout(dismiss, 1800);
   }
 
   // ---------- FIRST-LAUNCH 2-STEP WELCOME MENU ----------
@@ -274,26 +330,27 @@
       state.reminderTime = timeInput.value || "19:00";
       state.reminderEnabled = true;
       state.onboardingDone = true;
-      saveState();
+      saveState(true);
       window.AppBridge.requestNotificationPermission();
       syncReminderNative();
       overlay.classList.remove("open");
       const n = state.userName ? `, ${state.userName}` : "";
-      window.Mascot.say(`Договорились${n}! Буду напоминать каждый день в ${state.reminderTime}. Поехали!`, "happy", 4800);
+      window.Mascot.say(`Договорились${n}. Напомню в ${state.reminderTime}.`, "happy", 4200);
     };
 
     document.getElementById("onbSkipBtn").onclick = () => {
       state.reminderEnabled = false;
       state.onboardingDone = true;
-      saveState();
+      saveState(true);
       syncReminderNative();
       overlay.classList.remove("open");
-      window.Mascot.say("Хорошо! Напоминания всегда можно включить во вкладке «Прогресс».", "neutral", 4200);
+      window.Mascot.say("Напоминания всегда можно включить во вкладке «Прогресс».", "neutral", 3800);
     };
   }
 
   // ---------- HEADER ----------
   function renderHeader() {
+    ensureDailyReset(state);
     const total = getAllLessonsFlat().length;
     const done = state.completedLessons.length;
     const pct = Math.round((done / total) * 100);
@@ -302,6 +359,8 @@
     document.getElementById("levelSub").textContent = `Уровень ${computeCEFR()} (${pct}%)`;
     document.getElementById("homeProgressBar").style.width = pct + "%";
     document.getElementById("homeProgressPct").textContent = pct + "%";
+    const sub = document.getElementById("homeWordsSub");
+    if (sub) sub.textContent = `Слов сегодня: ${state.wordsToday.length} • Всего изучено: ${state.wordsAll.length}`;
   }
 
   // ---------- TROPHY ROAD TAB ----------
@@ -317,7 +376,7 @@
     const nextM = ROAD_MILESTONES.find(m => done < m.req);
     document.getElementById("roadSubText").textContent = nextM
       ? `До сундука «${nextM.title}» осталось уроков: ${nextM.req - done}`
-      : "Все сундуки на Дороге наград открыты! Ты настоящий Мастер! 👑";
+      : "Все сундуки на Дороге наград открыты.";
 
     const box = document.getElementById("roadNodes");
     box.innerHTML = "";
@@ -330,7 +389,7 @@
       const node = document.createElement("div");
       node.className = "road-node" + (reached ? " reached" : "") + (claimable ? " claimable" : "");
       node.innerHTML = `
-        <div class="road-dot">${claimed ? "✓" : (claimable ? "🎁" : m.req)}</div>
+        <div class="road-dot">${claimed ? ICO.check : (claimable ? ICO.gift : m.req)}</div>
         <div style="flex:1;min-width:0;">
           <span class="road-badge">${m.badge} • ${m.req} ур.</span>
           <div style="font-weight:800;font-size:14.5px;">${m.title}</div>
@@ -338,10 +397,10 @@
         </div>
         <div style="flex-shrink:0;">
           ${claimable
-            ? `<button class="btn btn-gold btn-small">Забрать 🎁</button>`
+            ? `<button class="btn btn-gold btn-small">Забрать</button>`
             : claimed
-              ? `<span style="font-size:12px;font-weight:800;color:var(--primary);">Получено ✓</span>`
-              : `<span style="font-size:12px;font-weight:700;color:var(--text-muted);">🔒 ${done}/${m.req}</span>`
+              ? `<span style="font-size:12px;font-weight:800;color:var(--primary);">Получено</span>`
+              : `<span style="font-size:12px;font-weight:700;color:var(--text-muted);">${done}/${m.req}</span>`
           }
         </div>
       `;
@@ -368,9 +427,9 @@
     if (m.unlockBlitz) state.blitzUnlocked = true;
 
     applyAppearance();
-    saveState();
+    saveState(true);
     window.AppBridge.sfxWin();
-    window.Mascot.proud(`Подарок открыт: ${m.title}!`);
+    window.Mascot.proud(`Открыто: ${m.title}.`);
   }
 
   // ---------- LESSONS TAB ----------
@@ -402,16 +461,16 @@
         const el = document.createElement("div");
         el.className = "lesson-card" + (isDone ? " done" : "") + (isCurrent ? " current" : "") + (!unlocked ? " locked" : "");
         el.innerHTML = `
-          <div class="lesson-icon">${isDone ? "✓" : idx + 1}</div>
+          <div class="lesson-icon">${isDone ? ICO.check : idx + 1}</div>
           <div class="lesson-info">
             <div class="lesson-title">${lesson.title}</div>
             <div class="lesson-desc">${lesson.desc}</div>
           </div>
-          <div class="play-circle">${unlocked ? "▶" : "🔒"}</div>
+          <div class="play-circle">${unlocked ? ICO.play : ICO.lock}</div>
         `;
         el.addEventListener("click", () => {
           if (!unlocked) {
-            window.Mascot.say("Сначала пройди предыдущий урок (или включи «Свободный доступ» в Прогрессе).", "thinking");
+            window.Mascot.say("Сначала пройди предыдущий урок (или включи свободный доступ в настройках).", "thinking");
             return;
           }
           startLesson(lesson);
@@ -421,20 +480,16 @@
     });
   }
 
-
-  // ---------- TATAR WORD-FORMATION EXAMPLES GENERATOR ----------
+  // ---------- TATAR WORD-FORMATION EXAMPLES GENERATOR (PROGRESSIVE ONLY) ----------
   function isSoftTatarWord(word) {
     const lower = (word || "").toLowerCase();
     const vowels = lower.match(/[аәоөуүыиеэяюё]/g);
     if (!vowels || !vowels.length) return false;
-    const lastV = vowels[vowels.length - 1];
-    return "әөүиеэ".includes(lastV);
+    return "әөүиеэ".includes(vowels[vowels.length - 1]);
   }
 
-  // Показываем примеры составления слов ТОЛЬКО когда пользователь дошёл до гармонии гласных (a1_2 и выше)!
   function shouldShowWordBuild(lesson) {
     if (!lesson || !lesson.id) return false;
-    // На уровне A0 и в a1_1 (знакомство) не грузим окончаниями раньше времени!
     if (lesson.id.startsWith("a0_") || lesson.id === "a1_1") return false;
     return true;
   }
@@ -446,7 +501,7 @@
       w.tt && !w.tt.includes(" ") && !w.tt.includes("!") && !w.tt.includes("?") && w.tt.length >= 2
     );
 
-    const allowLocative = !lesson.id.startsWith("a1_"); // Местный падеж -да/-дә только с уровня A2+
+    const allowLocative = !lesson.id.startsWith("a1_");
     const sample = candidates.slice(0, allowLocative ? 3 : 2);
     sample.forEach((w, idx) => {
       const root = w.tt;
@@ -460,7 +515,7 @@
         out.push({
           root, suf, res: root + suf,
           rule: "Множественное число",
-          ru: `${w.ru} → (много / мн. ч.)`,
+          ru: `${w.ru} (мн. ч.)`,
           ph: w.ph + suf.replace("ә", "э")
         });
       } else if (idx === 1 && allowLocative) {
@@ -484,7 +539,7 @@
     return out;
   }
 
-  // ---------- KNOWLEDGE CHECK ON RETURN (ПРОВЕРКА ПРОЙДЕННОГО) ----------
+  // ---------- KNOWLEDGE CHECK ON RETURN ----------
   let reviewQuestions = [];
   let reviewIdx = 0;
   let reviewCorrect = 0;
@@ -494,7 +549,7 @@
     const allLessons = getAllLessonsFlat().filter(l => doneIds.has(l.id));
     if (allLessons.length === 0) {
       if (!isAutoReturn) {
-        window.Mascot.say("Сначала пройди хотя бы 1 урок — и я проверю твои знания!", "thinking");
+        window.Mascot.say("Сначала пройди хотя бы один урок, чтобы было что повторять.", "thinking");
       }
       return;
     }
@@ -503,7 +558,6 @@
     allLessons.forEach(l => (l.words || []).forEach(w => poolWords.push(w)));
     if (poolWords.length < 2) return;
 
-    // Собираем 3 вопроса из пройденных уроков
     reviewQuestions = [];
     const shuffled = poolWords.slice().sort(() => Math.random() - 0.5);
     const count = Math.min(3, shuffled.length);
@@ -517,12 +571,7 @@
         if (c && !opts.includes(c.ru)) opts.push(c.ru);
       }
       opts.sort(() => Math.random() - 0.5);
-      reviewQuestions.push({
-        tt: target.tt,
-        ph: target.ph,
-        ru: target.ru,
-        opts
-      });
+      reviewQuestions.push({ tt: target.tt, ph: target.ph, ru: target.ru, opts });
     }
 
     reviewIdx = 0;
@@ -535,7 +584,7 @@
   function closeReview() {
     document.getElementById("reviewScreen").classList.remove("open");
     window.MenuMusic.setInLesson(false);
-    saveState();
+    saveState(true);
   }
 
   function renderReviewStep(isAutoReturn) {
@@ -543,16 +592,15 @@
     if (reviewIdx >= reviewQuestions.length) {
       state.xp += 15;
       updateStreak();
-      saveState();
+      saveState(true);
       window.AppBridge.sfxWin();
-      window.Mascot.proud(`Отличное повторение! Верно: ${reviewCorrect}/${reviewQuestions.length}. Огонёк 🔥 сохранён!`);
+      window.Mascot.proud(`Повторение завершено: ${reviewCorrect}/${reviewQuestions.length}. Серия дней сохранена.`);
       body.innerHTML = `
         <div class="card" style="text-align:center;padding:28px 16px;">
-          <div style="font-size:46px;">🔥</div>
-          <h2>Знания проверены!</h2>
-          <p class="muted">Правильных ответов: <b>${reviewCorrect} из ${reviewQuestions.length}</b>.<br/>Твой огонёк (${state.streak} дн.) в безопасности!</p>
+          <h2>Повторение завершено</h2>
+          <p class="muted">Правильных ответов: <b>${reviewCorrect} из ${reviewQuestions.length}</b>.<br/>Серия дней (${state.streak} дн.) сохранена.</p>
           <div style="font-weight:800;color:var(--primary);font-size:18px;margin:12px 0;">+15 XP</div>
-          <button class="btn" id="reviewDoneBtn">Перейти к урокам</button>
+          <button class="btn" id="reviewDoneBtn">Вернуться к урокам</button>
         </div>
       `;
       document.getElementById("reviewDoneBtn").onclick = closeReview;
@@ -563,21 +611,21 @@
     body.innerHTML = `
       ${isAutoReturn && reviewIdx === 0 ? `
         <div class="card" style="background:var(--gold-container);border-color:var(--gold-light);margin-bottom:12px;">
-          <div style="font-weight:800;color:var(--gold);">🔥 С возвращением! Проверим пройденное</div>
-          <div class="muted" style="margin-top:2px;">Короткая разминка из 3 слов по твоим пройденным урокам, чтобы не забыть и сохранить огонёк.</div>
+          <div style="font-weight:800;color:var(--gold);">С возвращением — проверим пройденное</div>
+          <div class="muted" style="margin-top:2px;">Короткая разминка из 3 слов по твоим прошлым урокам.</div>
         </div>
       ` : ""}
-      <span class="step-tag">Повторение • Вопрос ${reviewIdx + 1} из ${reviewQuestions.length}</span>
+      <span class="step-tag">Повторение • ${reviewIdx + 1} из ${reviewQuestions.length}</span>
       <div class="card" style="text-align:center;">
         <div class="word-tt" style="font-size:24px;">${q.tt}</div>
         ${state.showHints ? `<div class="word-trans" style="margin-top:4px;">[${q.ph}]</div>` : ""}
         <div style="margin-top:10px;">
-          <button class="btn btn-secondary btn-small" id="revSpeakBtn">🔊 Прослушать</button>
+          <button class="btn btn-secondary btn-small" id="revSpeakBtn">${ICO.vol} Прослушать</button>
         </div>
       </div>
       <div id="revOpts"></div>
       <div id="revFb" class="feedback-box"></div>
-      <button class="btn" id="revNextBtn" style="display:none;margin-top:10px;">Дальше →</button>
+      <button class="btn" id="revNextBtn" style="display:none;margin-top:10px;">Дальше</button>
     `;
 
     document.getElementById("revSpeakBtn").onclick = () => { trackListen(); window.AppBridge.speak(q.tt, q.ph, false); };
@@ -591,12 +639,13 @@
       b.onclick = () => {
         if (locked) return;
         locked = true;
+        recordWordPracticed(q.tt);
         const fb = document.getElementById("revFb");
         if (opt === q.ru) {
           b.classList.add("correct");
           reviewCorrect++;
           fb.className = "feedback-box ok";
-          fb.textContent = "Верно! Память отличная!";
+          fb.textContent = "Верно.";
           window.AppBridge.sfxOk();
           window.Mascot.cheer();
         } else {
@@ -625,22 +674,19 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
     if (!state.onboardingDone) return;
-
-    // Если пользователь уже проходил уроки и не заходил >= 12 часов — запускаем проверку знаний и напоминаем про огонёк
     if (state.completedLessons.length > 0 && hoursAway >= 12) {
-      setTimeout(() => {
-        startKnowledgeReview(true);
-      }, 700);
+      setTimeout(() => startKnowledgeReview(true), 2000);
     }
   }
 
   // ---------- LESSON PLAYER ----------
   function startLesson(lesson) {
     activeLesson = lesson;
+    const wb = buildWordExamplesForLesson(lesson);
     lessonSteps = [
       { type: "theory", data: lesson.theory, title: lesson.title },
       { type: "words", data: lesson.words },
-      ...(buildWordExamplesForLesson(lesson).length ? [{ type: "wordbuild", data: buildWordExamplesForLesson(lesson) }] : []),
+      ...(wb.length ? [{ type: "wordbuild", data: wb }] : []),
       ...lesson.quiz.map(q => ({ type: "quiz", data: q })),
       ...lesson.sentences.map(s => ({ type: "sentence", data: s }))
     ];
@@ -666,23 +712,21 @@
   };
 
   window.handleAndroidBack = function () {
-    const fl = document.getElementById("flashScreen");
-    if (fl && fl.classList.contains("open")) { closeFlashcards(); return true; }
-    const ls = document.getElementById("listenScreen");
-    if (ls && ls.classList.contains("open")) { closeListening(); return true; }
-    const rev = document.getElementById("reviewScreen");
-    if (rev && rev.classList.contains("open")) { closeReview(); return true; }
-    const match = document.getElementById("matchScreen");
-    if (match && match.classList.contains("open")) { closeMatchGame(); return true; }
-    const blitz = document.getElementById("blitzScreen");
-    if (blitz && blitz.classList.contains("open")) {
-      closeBlitz();
-      return true;
-    }
-    const screen = document.getElementById("lessonScreen");
-    if (screen && screen.classList.contains("open")) {
-      closeLesson();
-      return true;
+    const overlays = [
+      ["grammarScreen", closeGrammar],
+      ["flashScreen", closeFlashcards],
+      ["listenScreen", closeListening],
+      ["reviewScreen", closeReview],
+      ["matchScreen", closeMatchGame],
+      ["blitzScreen", closeBlitz],
+      ["lessonScreen", closeLesson]
+    ];
+    for (const [id, fn] of overlays) {
+      const el = document.getElementById(id);
+      if (el && el.classList.contains("open")) {
+        fn();
+        return true;
+      }
     }
     return false;
   };
@@ -696,16 +740,16 @@
 
     if (step.type === "theory") {
       body.innerHTML = `
-        <span class="step-tag">Шаг 1 • Объяснение с нуля</span>
+        <span class="step-tag">Шаг 1 • Объяснение</span>
         <div class="card">
           <h2>${step.title}</h2>
           <p style="font-size:14.5px;line-height:1.6;">${step.data}</p>
         </div>
-        <button class="btn" id="nextStepBtn">Понятно, идём к словам →</button>
+        <button class="btn" id="nextStepBtn">Перейти к словам</button>
       `;
       document.getElementById("nextStepBtn").onclick = nextStep;
     } else if (step.type === "words") {
-      body.innerHTML = `<span class="step-tag">Шаг 2 • Слова и озвучка</span>`;
+      body.innerHTML = `<span class="step-tag">Шаг 2 • Слова и произношение</span>`;
       step.data.forEach(w => {
         const row = document.createElement("div");
         row.className = "word-row";
@@ -718,8 +762,8 @@
             <div class="word-ru">${w.ru}</div>
           </div>
           <div class="audio-btns">
-            <button class="btn btn-secondary btn-small">🔊</button>
-            <button class="btn btn-secondary btn-small">🐢</button>
+            <button class="btn btn-secondary btn-small" title="Озвучить">${ICO.vol}</button>
+            <button class="btn btn-secondary btn-small" title="Медленно">0.7x</button>
           </div>
         `;
         const btns = row.querySelectorAll("button");
@@ -729,12 +773,12 @@
       });
       const next = document.createElement("button");
       next.className = "btn";
-      next.textContent = "Закрепить на практике →";
+      next.textContent = "Закрепить на практике";
       next.onclick = nextStep;
       body.appendChild(next);
     } else if (step.type === "wordbuild") {
-      body.innerHTML = `<span class="step-tag">Шаг 2.5 • Примеры составления слов</span>
-        <p class="muted" style="margin:0 0 12px;">Смотри, как к словам этого урока приклеиваются окончания по закону гармонии гласных:</p>`;
+      body.innerHTML = `<span class="step-tag">Примеры составления слов</span>
+        <p class="muted" style="margin:0 0 12px;">Как к словам этого урока добавляются окончания по закону гармонии гласных:</p>`;
       step.data.forEach(ex => {
         const card = document.createElement("div");
         card.className = "wb-card";
@@ -752,8 +796,8 @@
               <div class="word-ru">${ex.ru} ${state.showHints ? `<span class="word-trans">[${ex.ph}]</span>` : ""}</div>
             </div>
             <div class="audio-btns">
-              <button class="btn btn-secondary btn-small">🔊</button>
-              <button class="btn btn-secondary btn-small">🐢</button>
+              <button class="btn btn-secondary btn-small">${ICO.vol}</button>
+              <button class="btn btn-secondary btn-small">0.7x</button>
             </div>
           </div>
         `;
@@ -764,17 +808,17 @@
       });
       const next = document.createElement("button");
       next.className = "btn";
-      next.textContent = "Перейти к проверке →";
+      next.textContent = "Перейти к проверке";
       next.onclick = nextStep;
       body.appendChild(next);
     } else if (step.type === "quiz") {
       const q = step.data;
       body.innerHTML = `
-        <span class="step-tag">Шаг 3 • Проверка</span>
+        <span class="step-tag">Проверка</span>
         <div class="card"><h3>${q.q}</h3></div>
         <div id="quizOpts"></div>
         <div id="fbBox" class="feedback-box"></div>
-        <button class="btn" id="nextStepBtn" style="display:none;margin-top:12px;">Дальше →</button>
+        <button class="btn" id="nextStepBtn" style="display:none;margin-top:12px;">Дальше</button>
       `;
       const box = document.getElementById("quizOpts");
       let answered = false;
@@ -789,8 +833,9 @@
           if (i === q.ans) {
             b.classList.add("correct");
             fb.className = "feedback-box ok";
-            fb.textContent = "Верно! +10 XP";
+            fb.textContent = "Верно (+10 XP)";
             state.xp += 10;
+            saveState(false);
             window.AppBridge.sfxOk();
             window.Mascot.cheer();
           } else {
@@ -810,16 +855,16 @@
       const s = step.data;
       const chosen = [];
       body.innerHTML = `
-        <span class="step-tag">Шаг 4 • Собери предложение</span>
+        <span class="step-tag">Собери предложение</span>
         <div class="card">
           <div class="muted">Переведи на татарский:</div>
           <h2 style="margin-top:6px;">${s.ru}</h2>
         </div>
         <div class="answer-zone" id="ansZone"></div>
         <div class="chips-pool" id="chipsPool"></div>
-        <button class="btn" id="checkSentBtn">Проверить предложение</button>
+        <button class="btn" id="checkSentBtn">Проверить</button>
         <div id="fbBox" class="feedback-box"></div>
-        <button class="btn" id="nextStepBtn" style="display:none;margin-top:12px;">Дальше →</button>
+        <button class="btn" id="nextStepBtn" style="display:none;margin-top:12px;">Дальше</button>
       `;
 
       const ansZone = document.getElementById("ansZone");
@@ -852,16 +897,18 @@
         const fb = document.getElementById("fbBox");
         if (userStr === targetStr) {
           fb.className = "feedback-box ok";
-          fb.textContent = "Отлично! «" + targetStr + "» (+15 XP)";
+          fb.textContent = "Верно: «" + targetStr + "» (+15 XP)";
           state.xp += 15;
+          saveState(false);
           window.AppBridge.sfxOk();
-          trackListen(); window.AppBridge.speak(targetStr, targetStr, false);
+          trackListen();
+          window.AppBridge.speak(targetStr, targetStr, false);
           window.Mascot.cheer();
           document.getElementById("checkSentBtn").style.display = "none";
           document.getElementById("nextStepBtn").style.display = "inline-flex";
         } else {
           fb.className = "feedback-box err";
-          fb.textContent = "Подсказка: правильный порядок — «" + targetStr + "».";
+          fb.textContent = "Правильный порядок: «" + targetStr + "».";
           window.AppBridge.sfxErr();
           window.Mascot.encourage();
         }
@@ -877,6 +924,9 @@
   }
 
   function finishLesson() {
+    if (activeLesson && Array.isArray(activeLesson.words)) {
+      activeLesson.words.forEach(w => recordWordPracticed(w.tt));
+    }
     if (!state.completedLessons.includes(activeLesson.id)) {
       state.completedLessons.push(activeLesson.id);
       state.xp += 30;
@@ -886,14 +936,14 @@
     ensureDailyReset(state);
     state.dailyLessons = (state.dailyLessons || 0) + 1;
     updateStreak();
-    saveState();
+    saveState(true);
     renderLessons();
     window.AppBridge.sfxWin();
 
     const done = state.completedLessons.length;
     const readyGift = ROAD_MILESTONES.find(m => done >= m.req && !state.claimedRewards.includes(m.id));
     if (readyGift) {
-      window.Mascot.proud(`Ура! На Дороге наград тебя ждёт сундук: «${readyGift.title}»!`);
+      window.Mascot.proud(`На Дороге наград открылся «${readyGift.title}».`);
     } else {
       window.Mascot.proud();
     }
@@ -901,9 +951,8 @@
     document.getElementById("lessonProgress").style.width = "100%";
     document.getElementById("lessonBody").innerHTML = `
       <div class="card" style="text-align:center;padding:28px 16px;">
-        <div style="font-size:48px;">🏆</div>
-        <h2>Булдырдың! Урок завершён!</h2>
-        <p class="muted">${readyGift ? "На вкладке «Дорога» открылся новый сундук 🎁!" : "Полоска на Дороге наград продвинулась вперёд!"}</p>
+        <h2>Булдырдың! Урок завершён</h2>
+        <p class="muted">${readyGift ? "На вкладке «Дорога» доступен новый сундук." : `Слов изучено сегодня: ${state.wordsToday.length} • Всего: ${state.wordsAll.length}`}</p>
         <div style="font-weight:800;color:var(--primary);font-size:18px;margin:12px 0;">Опыт: ${state.xp} XP</div>
         <button class="btn" id="doneLessonBtn">Вернуться к урокам</button>
       </div>
@@ -911,12 +960,12 @@
     document.getElementById("doneLessonBtn").onclick = closeLesson;
   }
 
-  // ---------- BLITZ MODE (ONLY UNLOCKED FROM LEVEL A0 CHEST!) ----------
+  // ---------- BLITZ MODE ----------
   let blitzScore = 0;
 
   function startBlitz() {
     if (!state.blitzUnlocked) {
-      window.Mascot.say("Блиц-тренировка откроется в сундуке уровня A0 (после 12 уроков)!", "thinking");
+      window.Mascot.say("Блиц-тренировка откроется в сундуке уровня A0 (после 12 уроков).", "thinking");
       return;
     }
     blitzScore = 0;
@@ -930,7 +979,7 @@
   function closeBlitz() {
     document.getElementById("blitzScreen").classList.remove("open");
     window.MenuMusic.setInLesson(false);
-    saveState();
+    saveState(true);
   }
 
   function renderBlitzQuestion() {
@@ -949,13 +998,14 @@
         <div class="muted">Серия: <b>${blitzScore}</b> • Рекорд: <b>${state.blitzBest}</b></div>
         <div class="word-tt" style="font-size:26px;margin:12px 0 4px;">${target.tt}</div>
         ${state.showHints ? `<div class="word-trans">[${target.ph}]</div>` : ""}
-        <div><button class="btn btn-secondary btn-small" id="blitzSpeakBtn" style="margin-top:10px;">🔊 Прослушать</button></div>
+        <div><button class="btn btn-secondary btn-small" id="blitzSpeakBtn" style="margin-top:10px;">${ICO.vol} Прослушать</button></div>
       </div>
       <div id="blitzOpts"></div>
       <div id="blitzFb" class="feedback-box"></div>
     `;
     document.getElementById("blitzSpeakBtn").onclick = () => { trackListen(); window.AppBridge.speak(target.tt, target.ph, false); };
-    trackListen(); window.AppBridge.speak(target.tt, target.ph, false);
+    trackListen();
+    window.AppBridge.speak(target.tt, target.ph, false);
 
     const box = document.getElementById("blitzOpts");
     let locked = false;
@@ -966,15 +1016,16 @@
       b.onclick = () => {
         if (locked) return;
         locked = true;
+        recordWordPracticed(target.tt);
         const fb = document.getElementById("blitzFb");
         if (o.ru === target.ru) {
           b.classList.add("correct");
           blitzScore++;
           if (blitzScore > state.blitzBest) state.blitzBest = blitzScore;
           state.xp += 5;
-          saveState();
+          saveState(false);
           fb.className = "feedback-box ok";
-          fb.textContent = "Верно! +5 XP";
+          fb.textContent = "Верно (+5 XP)";
           window.AppBridge.sfxOk();
           window.Mascot.cheer();
         } else {
@@ -985,7 +1036,7 @@
           window.AppBridge.sfxErr();
           window.Mascot.encourage();
         }
-        setTimeout(renderBlitzQuestion, 900);
+        setTimeout(renderBlitzQuestion, 750);
       };
       box.appendChild(b);
     });
@@ -1023,7 +1074,8 @@
     updatePreview();
 
     document.getElementById("sbSpeakBtn").onclick = () => {
-      trackListen(); window.AppBridge.speak(
+      trackListen();
+      window.AppBridge.speak(
         document.getElementById("sbResultTt").textContent,
         document.getElementById("sbResultPh").textContent,
         false
@@ -1041,9 +1093,9 @@
       state.myNotes.unshift(txt);
       input.value = "";
       state.xp += 5;
-      saveState();
+      saveState(false);
       renderNotes();
-      window.Mascot.say("Фраза сохранена в блокноте! +5 XP", "happy");
+      window.Mascot.say("Фраза сохранена в блокноте (+5 XP).", "happy");
     };
     renderNotes();
   }
@@ -1051,13 +1103,13 @@
   function renderNotes() {
     const list = document.getElementById("myNotesList");
     if (!state.myNotes.length) {
-      list.innerHTML = `<div class="muted">Пока нет сохранённых фраз. Попробуй написать простую мысль на татарском выше!</div>`;
+      list.innerHTML = `<div class="muted">Пока нет сохранённых фраз.</div>`;
       return;
     }
     list.innerHTML = state.myNotes.map(n => `
       <div class="word-row">
         <div class="word-tt" style="font-size:15px;">${n}</div>
-        <button class="btn btn-secondary btn-small" onclick="if(window.trackListen) window.trackListen(); window.AppBridge.speak('${n.replace(/'/g, "")}', '${n.replace(/'/g, "")}', false)">🔊</button>
+        <button class="btn btn-secondary btn-small" onclick="if(window.trackListen) window.trackListen(); window.AppBridge.speak('${n.replace(/'/g, "")}', '${n.replace(/'/g, "")}', false)">${ICO.vol}</button>
       </div>
     `).join("");
   }
@@ -1075,7 +1127,8 @@
       `;
       cell.onclick = () => {
         document.getElementById("alphaNote").textContent = `${item.l}: ${item.note}`;
-        trackListen(); window.AppBridge.speak(item.l.split(" ")[0], item.ph, false);
+        trackListen();
+        window.AppBridge.speak(item.l.split(" ")[0], item.ph, false);
       };
       grid.appendChild(cell);
     });
@@ -1096,7 +1149,7 @@
         return w.tt.toLowerCase().includes(q) || w.ru.toLowerCase().includes(q);
       });
       if (!filtered.length) {
-        dictRoot.innerHTML = `<div class="muted" style="text-align:center;padding:16px;">${onlyFavs ? "В Избранном пока пусто. Нажми на ☆ рядом со словом, чтобы сохранить его!" : "Ничего не найдено."}</div>`;
+        dictRoot.innerHTML = `<div class="muted" style="text-align:center;padding:16px;">${onlyFavs ? "В избранном пока пусто. Нажми на звёздочку рядом со словом." : "Ничего не найдено."}</div>`;
         return;
       }
       filtered.forEach(w => {
@@ -1113,8 +1166,8 @@
           </div>
           <div class="audio-btns" style="align-items:center;">
             <button class="fav-star-btn ${isFav ? "active" : ""}" title="В избранное">${isFav ? "★" : "☆"}</button>
-            <button class="btn btn-secondary btn-small">🔊</button>
-            <button class="btn btn-secondary btn-small">🐢</button>
+            <button class="btn btn-secondary btn-small" title="Озвучить">${ICO.vol}</button>
+            <button class="btn btn-secondary btn-small" title="Медленно">0.7x</button>
           </div>
         `;
         const btns = row.querySelectorAll("button");
@@ -1132,23 +1185,109 @@
     drawDict();
   }
 
-  // ---------- PROGRESS & SETTINGS ----------
-  function renderProgressTab() {
+  // ---------- GRAMMAR CHEATSHEET (СПРАВОЧНИК) ----------
+  function openGrammar() {
+    document.getElementById("grammarScreen").classList.add("open");
+    const body = document.getElementById("grammarBody");
+    body.innerHTML = `
+      <div class="card">
+        <h3>1. Гармония гласных (сингармонизм)</h3>
+        <p class="muted">Все татарские слова делятся на твёрдые и мягкие. Окончание подстраивается под последний слог:</p>
+        <table class="gram-table">
+          <tr><th>Тип</th><th>Гласные</th><th>Мн. число</th><th>Пример</th></tr>
+          <tr><td><b>Твёрдые</b></td><td>а, о, у, ы</td><td>-лар / -нар</td><td>китап → китаплар</td></tr>
+          <tr><td><b>Мягкие</b></td><td>ә, ө, ү, е, и</td><td>-ләр / -нәр</td><td>өй → өйләр</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>2. Главные падежи (вместо предлогов)</h3>
+        <table class="gram-table">
+          <tr><th>Вопрос</th><th>Окончание</th><th>Пример</th></tr>
+          <tr><td>Где? (в/на)</td><td>-да / -дә / -та / -тә</td><td>өйдә (дома)</td></tr>
+          <tr><td>Куда? (в/к)</td><td>-га / -гә / -ка / -кә</td><td>өйгә (домой)</td></tr>
+          <tr><td>Откуда? (из)</td><td>-дан / -дән / -тан / -тән</td><td>өйдән (из дома)</td></tr>
+          <tr><td>Кого? Что?</td><td>-ны / -не</td><td>китапны (эту книгу)</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>3. Личные окончания глаголов (настоящее время)</h3>
+        <table class="gram-table">
+          <tr><th>Лицо</th><th>Окончание</th><th>Пример (барырга — идти)</th></tr>
+          <tr><td>Мин (я)</td><td>-м</td><td>мин барам</td></tr>
+          <tr><td>Син (ты)</td><td>-сың / -сең</td><td>син барасың</td></tr>
+          <tr><td>Ул (он/она)</td><td>—</td><td>ул бара</td></tr>
+          <tr><td>Без (мы)</td><td>-быз / -без</td><td>без барабыз</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>4. Важные правила порядка слов</h3>
+        <p class="muted" style="margin:0;line-height:1.6;">
+          • Глагол почти всегда стоит в самом конце предложения.<br/>
+          • После чисел слово остаётся в единственном числе: <b>өч алма</b> (три яблока).<br/>
+          • Вопрос «ли?» — частица <b>-мы / -ме</b> в конце слова: <b>Бу өйме?</b><br/>
+          • Отрицание действия — суффикс <b>-мый / -ми</b>: <b>белмим</b> (не знаю).
+        </p>
+      </div>
+    `;
+  }
+
+  function closeGrammar() {
+    document.getElementById("grammarScreen").classList.remove("open");
+  }
+
+  // ---------- 7-DAY ACTIVITY STRIP ----------
+  function renderWeekStrip() {
+    const box = document.getElementById("weekStrip");
+    if (!box) return;
+    const daysRu = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+    const activeSet = new Set(state.studyDays || []);
+    box.innerHTML = "";
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const iso = d.toISOString().slice(0, 10);
+      const lbl = daysRu[d.getDay()];
+      const active = activeSet.has(iso);
+      const el = document.createElement("div");
+      el.className = "week-day" + (active ? " active" : "");
+      el.innerHTML = `<span>${lbl}</span><span class="week-dot"></span>`;
+      box.appendChild(el);
+    }
+  }
+
+  function updateProgressCountersOnly() {
+    ensureDailyReset(state);
     const total = getAllLessonsFlat().length;
     const done = state.completedLessons.length;
     const pct = Math.round((done / total) * 100);
-    document.getElementById("progLessons").textContent =
-      `${done} из ${total} уроков (${pct}%) • ⏱ Занимался: ${formatStudyTime(state.studySecondsTotal)}`;
-    document.getElementById("progBar").style.width = pct + "%";
+
+    const elToday = document.getElementById("statWordsToday");
+    const elAll = document.getElementById("statWordsAll");
+    const elLes = document.getElementById("statLessons");
+    const elTime = document.getElementById("statTime");
+    const elBar = document.getElementById("progBar");
+
+    if (elToday) elToday.textContent = state.wordsToday.length;
+    if (elAll) elAll.textContent = state.wordsAll.length;
+    if (elLes) elLes.textContent = `${done} / ${total}`;
+    if (elTime) elTime.textContent = formatStudyTime(state.studySecondsTotal);
+    if (elBar) elBar.style.width = pct + "%";
+    renderWeekStrip();
+  }
+
+  // ---------- PROGRESS & SETTINGS ----------
+  function renderProgressTab() {
+    updateProgressCountersOnly();
 
     const blitzBtn = document.getElementById("startBlitzBtn");
     if (blitzBtn) {
       blitzBtn.textContent = state.blitzUnlocked
-        ? `⚡ Запустить Блиц-тренировку (рекорд: ${state.blitzBest})`
-        : `🔒 Блиц-тренировка (сундук A0 • 12 уроков)`;
+        ? `Блиц (рекорд: ${state.blitzBest})`
+        : `Блиц (сундук A0)`;
     }
 
-    // Тюбетейки: чёткое разделение «за XP» vs «только из сундука на Дороге»
     const hatGrid = document.getElementById("hatsShop");
     hatGrid.innerHTML = "";
     HATS.forEach(h => {
@@ -1156,7 +1295,7 @@
         || state.unlockedHats.includes(h.id)
         || (h.source === "xp" && state.xp >= h.cost);
       const isActive = state.activeHat === h.id;
-      const lockLabel = h.source === "xp" ? `🔒 ${h.cost} XP` : `🏆 ${h.reqText}`;
+      const lockLabel = h.source === "xp" ? `${h.cost} XP` : h.reqText;
 
       const el = document.createElement("div");
       el.className = "shop-item" + (isActive ? " active" : "");
@@ -1164,28 +1303,26 @@
         <div class="shop-swatch" style="background:linear-gradient(135deg, ${h.main} 60%, ${h.trim} 60%)"></div>
         <div style="font-weight:700;font-size:13px;">${h.name}</div>
         <button class="btn ${isActive ? "btn-secondary" : (unlocked ? "" : "btn-ghost")} btn-small" style="width:100%;">
-          ${isActive ? "Надета ✓" : (unlocked ? "Надеть" : lockLabel)}
+          ${isActive ? "Надета" : (unlocked ? "Надеть" : lockLabel)}
         </button>
       `;
       el.querySelector("button").onclick = () => {
         if (!unlocked) {
           window.Mascot.say(
             h.source === "xp"
-              ? `Накопи ${h.cost} XP, чтобы открыть тюбетейку «${h.name}»!`
-              : `Эта тюбетейка выдаётся только в ${h.reqText} на Дороге наград!`,
+              ? `Нужно ${h.cost} XP для тюбетейки «${h.name}».`
+              : `Выдаётся в ${h.reqText} на Дороге наград.`,
             "thinking"
           );
           return;
         }
         state.activeHat = h.id;
         applyAppearance();
-        saveState();
-        window.Mascot.say(`Новая тюбетейка «${h.name}» надета!`, "proud");
+        saveState(true);
       };
       hatGrid.appendChild(el);
     });
 
-    // Цветовые темы (работают в светлом И тёмном режиме!)
     const palGrid = document.getElementById("palettesShop");
     palGrid.innerHTML = "";
     PALETTES.forEach(p => {
@@ -1193,7 +1330,7 @@
         || state.unlockedPalettes.includes(p.id)
         || (p.source === "xp" && state.xp >= p.cost);
       const isActive = state.activePalette === p.id;
-      const lockLabel = p.source === "xp" ? `🔒 ${p.cost} XP` : `🏆 ${p.reqText}`;
+      const lockLabel = p.source === "xp" ? `${p.cost} XP` : p.reqText;
 
       const el = document.createElement("div");
       el.className = "shop-item" + (isActive ? " active" : "");
@@ -1201,26 +1338,30 @@
         <div class="shop-swatch" style="background:${p.color}"></div>
         <div style="font-weight:700;font-size:13px;">${p.name}</div>
         <button class="btn ${isActive ? "btn-secondary" : (unlocked ? "" : "btn-ghost")} btn-small" style="width:100%;">
-          ${isActive ? "Активна ✓" : (unlocked ? "Выбрать" : lockLabel)}
+          ${isActive ? "Активна" : (unlocked ? "Выбрать" : lockLabel)}
         </button>
       `;
       el.querySelector("button").onclick = () => {
         if (!unlocked) {
           window.Mascot.say(
             p.source === "xp"
-              ? `Накопи ${p.cost} XP, чтобы открыть тему «${p.name}»!`
-              : `Эта тема выдаётся только в ${p.reqText} на Дороге наград!`,
+              ? `Нужно ${p.cost} XP для темы «${p.name}».`
+              : `Выдаётся в ${p.reqText} на Дороге наград.`,
             "thinking"
           );
           return;
         }
         state.activePalette = p.id;
         applyAppearance();
-        saveState();
-        window.Mascot.say(`Тема «${p.name}» включена!`, "happy");
+        saveState(true);
       };
       palGrid.appendChild(el);
     });
+
+    const verEl = document.getElementById("appVersionText");
+    if (verEl) verEl.textContent = window.AppBridge.getAppVersion();
+    const repoEl = document.getElementById("updateRepoInput");
+    if (repoEl && !repoEl.value && state.updateRepo) repoEl.value = state.updateRepo;
 
     document.getElementById("remToggle").checked = state.reminderEnabled;
     document.getElementById("remTime").value = state.reminderTime;
@@ -1230,10 +1371,60 @@
     if (window.refreshAudioStatus) window.refreshAudioStatus();
   }
 
+  // ---------- IN-APP UPDATER CALLBACKS ----------
+  window.onUpdateCheckResult = function (jsonStr) {
+    const box = document.getElementById("updateStatusBox");
+    const installBtn = document.getElementById("installUpdateBtn");
+    const checkBtn = document.getElementById("checkUpdateBtn");
+    if (checkBtn) checkBtn.disabled = false;
+    if (!box) return;
+    box.classList.add("show");
+    try {
+      const d = JSON.parse(jsonStr);
+      if (!d.ok) {
+        box.textContent = d.error || "Не удалось проверить обновления.";
+        if (installBtn) installBtn.style.display = "none";
+        return;
+      }
+      if (d.hasUpdate) {
+        pendingUpdateApkUrl = d.apkUrl;
+        box.innerHTML = `Доступна новая версия <b>${d.latestVersion}</b> (установлена ${d.currentVersion}).`;
+        if (installBtn) {
+          installBtn.style.display = "inline-flex";
+          installBtn.disabled = false;
+          installBtn.textContent = `Скачать и установить v${d.latestVersion}`;
+        }
+      } else {
+        box.textContent = `Установлена актуальная версия (${d.currentVersion}).`;
+        if (installBtn) installBtn.style.display = "none";
+      }
+    } catch (_) {
+      box.textContent = "Ошибка разбора ответа сервера.";
+    }
+  };
+
+  window.onUpdateDownloadProgress = function (pct) {
+    const box = document.getElementById("updateStatusBox");
+    if (box) {
+      box.classList.add("show");
+      box.textContent = `Скачивание обновления: ${pct}%`;
+    }
+  };
+
+  window.onUpdateDownloadDone = function (ok, msg) {
+    const box = document.getElementById("updateStatusBox");
+    const installBtn = document.getElementById("installUpdateBtn");
+    if (installBtn) installBtn.disabled = false;
+    if (box) {
+      box.classList.add("show");
+      box.textContent = msg;
+    }
+  };
+
   function initSettings() {
     document.getElementById("hintsToggle").onchange = (e) => {
       state.showHints = e.target.checked;
-      saveState();
+      saveState(false);
       renderWordOfTheDay();
       renderAlphabetAndDict();
       if (activeLesson) renderLessonStep();
@@ -1242,54 +1433,56 @@
     document.getElementById("themeToggleBtn").onclick = () => {
       state.darkTheme = !state.darkTheme;
       applyAppearance();
-      saveState();
+      saveState(false);
+      document.getElementById("darkThemeToggle").checked = state.darkTheme;
     };
 
     document.getElementById("musicToggleBtn").onclick = () => {
       state.musicEnabled = !state.musicEnabled;
       window.MenuMusic.setEnabled(state.musicEnabled);
       applyAppearance();
-      saveState();
-      window.Mascot.say(state.musicEnabled ? "Фоновая музыка включена 🎵" : "Фоновая музыка выключена 🔇", "neutral", 2400);
+      saveState(false);
+      document.getElementById("musicToggleSetting").checked = state.musicEnabled;
     };
 
     document.getElementById("musicToggleSetting").onchange = (e) => {
       state.musicEnabled = e.target.checked;
       window.MenuMusic.setEnabled(state.musicEnabled);
       applyAppearance();
-      saveState();
+      saveState(false);
     };
 
     document.getElementById("darkThemeToggle").onchange = (e) => {
       state.darkTheme = e.target.checked;
       applyAppearance();
-      saveState();
+      saveState(false);
     };
 
     document.getElementById("remToggle").onchange = (e) => {
       state.reminderEnabled = e.target.checked;
-      saveState();
+      saveState(false);
       if (state.reminderEnabled) window.AppBridge.requestNotificationPermission();
       syncReminderNative();
     };
 
     document.getElementById("remTime").onchange = (e) => {
       state.reminderTime = e.target.value;
-      saveState();
+      saveState(false);
       syncReminderNative();
     };
 
     document.getElementById("testNotifBtn").onclick = () => {
       const ok = window.AppBridge.testNotification();
-      if (!ok) window.Mascot.say("На Android здесь придёт системное пуш-уведомление!", "happy");
+      if (!ok) window.Mascot.say("На Android здесь придёт системное уведомление.", "happy");
     };
 
     document.getElementById("freeModeToggle").onchange = (e) => {
       state.freeMode = e.target.checked;
-      saveState();
+      saveState(false);
       renderLessons();
     };
 
+    // Trainers & Grammar
     document.getElementById("startBlitzBtn").onclick = startBlitz;
     document.getElementById("closeBlitzBtn").onclick = closeBlitz;
     document.getElementById("startMatchBtn").onclick = startMatchGame;
@@ -1300,28 +1493,92 @@
     document.getElementById("closeFlashBtn").onclick = closeFlashcards;
     document.getElementById("startListenBtn").onclick = startListening;
     document.getElementById("closeListenBtn").onclick = closeListening;
+    document.getElementById("openGrammarBtn").onclick = openGrammar;
+    document.getElementById("closeGrammarBtn").onclick = closeGrammar;
 
+    // Widgets
     document.getElementById("pinBigWidgetBtn").onclick = () => {
-      syncWidget();
+      syncWidgetNow();
       const ok = window.AppBridge.pinWidget(false);
-      if (!ok) window.Mascot.say("Зажми пустое место на рабочем столе телефона → Виджеты → «Татар теле».", "thinking", 5500);
+      if (!ok) window.Mascot.say("Зажми пустое место на рабочем столе → Виджеты → «Татар теле».", "thinking", 5000);
     };
     document.getElementById("pinMiniWidgetBtn").onclick = () => {
-      syncWidget();
+      syncWidgetNow();
       const ok = window.AppBridge.pinWidget(true);
-      if (!ok) window.Mascot.say("Зажми пустое место на рабочем столе телефона → Виджеты → «Татар теле».", "thinking", 5500);
+      if (!ok) window.Mascot.say("Зажми пустое место на рабочем столе → Виджеты → «Татар теле».", "thinking", 5000);
+    };
+
+    // In-App Updater
+    document.getElementById("checkUpdateBtn").onclick = () => {
+      const repo = (document.getElementById("updateRepoInput").value || "").trim();
+      state.updateRepo = repo;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const box = document.getElementById("updateStatusBox");
+      box.classList.add("show");
+      box.textContent = "Проверка обновлений...";
+      document.getElementById("checkUpdateBtn").disabled = true;
+      const started = window.AppBridge.checkForUpdate(repo);
+      if (!started) {
+        document.getElementById("checkUpdateBtn").disabled = false;
+        box.textContent = "Обновление из приложения работает только на Android.";
+      }
+    };
+
+    document.getElementById("installUpdateBtn").onclick = () => {
+      if (!pendingUpdateApkUrl) return;
+      document.getElementById("installUpdateBtn").disabled = true;
+      window.AppBridge.downloadAndInstallUpdate(pendingUpdateApkUrl);
+    };
+
+    // Progress Backup (Export / Import)
+    const area = document.getElementById("backupCodeArea");
+    const applyBtn = document.getElementById("applyBackupBtn");
+
+    document.getElementById("exportBackupBtn").onclick = () => {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+      area.style.display = "block";
+      applyBtn.style.display = "none";
+      area.value = code;
+      area.select();
+      try { navigator.clipboard.writeText(code); } catch (_) {}
+      window.Mascot.say("Код прогресса скопирован. Сохрани его в заметках.", "happy", 3600);
+    };
+
+    document.getElementById("importBackupBtn").onclick = () => {
+      area.style.display = "block";
+      applyBtn.style.display = "inline-flex";
+      area.value = "";
+      area.placeholder = "Вставь сюда сохранённый код резервной копии...";
+      area.focus();
+    };
+
+    applyBtn.onclick = () => {
+      try {
+        const raw = decodeURIComponent(escape(atob(area.value.trim())));
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") throw new Error("bad");
+        state = ensureDailyReset(Object.assign({}, defaultState, parsed));
+        applyAppearance();
+        saveState(true);
+        renderLessons();
+        renderAlphabetAndDict();
+        area.style.display = "none";
+        applyBtn.style.display = "none";
+        window.Mascot.proud("Прогресс успешно восстановлен.");
+      } catch (_) {
+        window.Mascot.say("Неверный код резервной копии.", "encourage");
+      }
     };
 
     if (state.onboardingDone) syncReminderNative();
   }
-
 
   // ---------- WORD OF THE DAY ----------
   function renderWordOfTheDay() {
     const box = document.getElementById("wotdCard");
     if (!box) return;
     const words = getAllWordsFlat();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayStr();
     let hash = 0;
     for (let i = 0; i < today.length; i++) hash = (hash * 31 + today.charCodeAt(i)) >>> 0;
     const w = words[hash % words.length];
@@ -1337,9 +1594,9 @@
         <div class="word-ru">${w.ru}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
-        <button class="btn btn-secondary btn-small" id="wotdSpeakBtn">🔊</button>
+        <button class="btn btn-secondary btn-small" id="wotdSpeakBtn" title="Озвучить">${ICO.vol}</button>
         <button class="btn ${claimed ? "btn-secondary" : "btn-gold"} btn-small" id="wotdClaimBtn">
-          ${claimed ? "✓" : "+5 XP"}
+          ${claimed ? ICO.check : "+5 XP"}
         </button>
       </div>
     `;
@@ -1350,8 +1607,9 @@
     document.getElementById("wotdClaimBtn").onclick = () => {
       if (state.wotdClaimedDate === today) return;
       state.wotdClaimedDate = today;
+      recordWordPracticed(w.tt);
       state.xp += 5;
-      saveState();
+      saveState(false);
       renderWordOfTheDay();
       window.AppBridge.sfxOk();
       window.Mascot.cheer();
@@ -1366,7 +1624,7 @@
     const quests = [
       { id: "q_listen", title: "Послушай 5 татарских слов", cur: Math.min(5, state.dailyListens || 0), req: 5, xp: 15 },
       { id: "q_lesson", title: "Пройди 1 урок", cur: Math.min(1, state.dailyLessons || 0), req: 1, xp: 20 },
-      { id: "q_game",   title: "Сыграй в «Найди пару» или Блиц", cur: Math.min(1, state.dailyGames || 0), req: 1, xp: 15 }
+      { id: "q_game",   title: "Сыграй в мини-игру", cur: Math.min(1, state.dailyGames || 0), req: 1, xp: 15 }
     ];
 
     box.innerHTML = "";
@@ -1378,11 +1636,11 @@
       row.innerHTML = `
         <div>
           <div style="font-weight:700;font-size:13.5px;">${q.title}</div>
-          <div class="muted" style="font-size:12px;">Прогресс: ${q.cur} / ${q.req}</div>
+          <div class="muted" style="font-size:12px;">${q.cur} / ${q.req}</div>
         </div>
         <div>
           ${claimed
-            ? `<span style="font-size:12px;font-weight:800;color:var(--primary);">✓ +${q.xp}</span>`
+            ? `<span style="font-size:12px;font-weight:800;color:var(--primary);">Получено</span>`
             : done
               ? `<button class="btn btn-gold btn-small">Забрать +${q.xp}</button>`
               : `<span class="muted" style="font-weight:700;">+${q.xp} XP</span>`
@@ -1393,17 +1651,17 @@
         row.querySelector("button").onclick = () => {
           state.dailyClaimed.push(q.id);
           state.xp += q.xp;
-          saveState();
+          saveState(false);
           renderDailyQuests();
           window.AppBridge.sfxWin();
-          window.Mascot.proud(`Задание выполнено! +${q.xp} XP!`);
+          window.Mascot.proud(`Задание выполнено (+${q.xp} XP).`);
         };
       }
       box.appendChild(row);
     });
   }
 
-  // ---------- MINI-GAME: MATCH PAIRS (НАЙДИ ПАРУ) ----------
+  // ---------- MINI-GAME: MATCH PAIRS ----------
   function startMatchGame() {
     window.MenuMusic.setInLesson(true);
     document.getElementById("matchScreen").classList.add("open");
@@ -1413,7 +1671,7 @@
   function closeMatchGame() {
     document.getElementById("matchScreen").classList.remove("open");
     window.MenuMusic.setInLesson(false);
-    saveState();
+    saveState(true);
   }
 
   function renderMatchRound() {
@@ -1464,28 +1722,28 @@
             prev.btn.classList.remove("selected");
             prev.btn.classList.add("matched");
             btn.classList.add("matched");
+            recordWordPracticed(prev.t.side === "tt" ? prev.t.text : t.text);
             matchedCount++;
             window.AppBridge.sfxOk();
             if (matchedCount === chosen.length) {
               ensureDailyReset(state);
               state.dailyGames = (state.dailyGames || 0) + 1;
               state.xp += 20;
-              saveState();
+              saveState(false);
               window.AppBridge.sfxWin();
-              window.Mascot.proud("Раунд пройден! +20 XP!");
+              window.Mascot.proud("Раунд пройден (+20 XP).");
               setTimeout(() => {
                 body.innerHTML = `
                   <div class="card" style="text-align:center;padding:26px 16px;">
-                    <div style="font-size:44px;">🎉</div>
-                    <h2>Все пары найдены!</h2>
-                    <p class="muted">+20 XP добавлено в копилку.</p>
+                    <h2>Все пары найдены</h2>
+                    <p class="muted">+20 XP добавлено к прогрессу.</p>
                     <button class="btn" id="matchAgainBtn" style="margin-top:12px;">Сыграть ещё раунд</button>
                     <button class="btn btn-secondary" id="matchExitBtn" style="margin-top:8px;">Выйти</button>
                   </div>
                 `;
                 document.getElementById("matchAgainBtn").onclick = renderMatchRound;
                 document.getElementById("matchExitBtn").onclick = closeMatchGame;
-              }, 350);
+              }, 280);
             }
           } else {
             prev.btn.classList.remove("selected");
@@ -1495,7 +1753,7 @@
             setTimeout(() => {
               prev.btn.classList.remove("wrong");
               btn.classList.remove("wrong");
-            }, 420);
+            }, 380);
           }
         }
       };
@@ -1503,29 +1761,29 @@
     });
   }
 
-
-  // ---------- FAVORITE WORDS (⭐) ----------
+  // ---------- FAVORITE WORDS ----------
   function toggleFavoriteWord(tt) {
     if (!Array.isArray(state.favoriteWords)) state.favoriteWords = [];
     const idx = state.favoriteWords.indexOf(tt);
     if (idx === -1) {
       state.favoriteWords.push(tt);
-      window.Mascot.say(`Слово «${tt}» добавлено в Избранное ⭐`, "happy", 2200);
+      window.Mascot.say(`Слово «${tt}» добавлено в избранное.`, "happy", 2000);
     } else {
       state.favoriteWords.splice(idx, 1);
     }
-    saveState();
+    saveState(false);
   }
 
-  // ---------- FLASHCARDS (🃏 КАРТОЧКИ) ----------
+  // ---------- FLASHCARDS (ANTI-FARM PROTECTION!) ----------
   let flashDeck = [];
   let flashIdx = 0;
   let flashFlipped = false;
+  let flashSessionXp = 0;
 
   function startFlashcards() {
+    ensureDailyReset(state);
     const doneIds = new Set(state.completedLessons);
     let words = [];
-    // Если есть избранные или пройденные — учим их, иначе берём слова из первых уроков
     const allWords = getAllWordsFlat();
     if (state.favoriteWords && state.favoriteWords.length >= 3) {
       words = allWords.filter(w => state.favoriteWords.includes(w.tt));
@@ -1537,6 +1795,7 @@
     flashDeck = words.slice().sort(() => Math.random() - 0.5).slice(0, 10);
     flashIdx = 0;
     flashFlipped = false;
+    flashSessionXp = 0;
     window.MenuMusic.setInLesson(true);
     document.getElementById("flashScreen").classList.add("open");
     renderFlashcard();
@@ -1545,21 +1804,24 @@
   function closeFlashcards() {
     document.getElementById("flashScreen").classList.remove("open");
     window.MenuMusic.setInLesson(false);
-    saveState();
+    saveState(true);
   }
 
   function renderFlashcard() {
+    ensureDailyReset(state);
     const body = document.getElementById("flashBody");
     if (flashIdx >= flashDeck.length) {
-      state.xp += 15;
-      saveState();
+      saveState(true);
       window.AppBridge.sfxWin();
-      window.Mascot.proud("Все карточки пройдены! +15 XP!");
+      window.Mascot.proud(flashSessionXp > 0 ? `Колода пройдена (+${flashSessionXp} XP).` : "Колода пройдена.");
       body.innerHTML = `
         <div class="card" style="text-align:center;padding:28px 16px;">
-          <div style="font-size:46px;">🃏</div>
-          <h2>Колода пройдена!</h2>
-          <p class="muted">Ты повторил ${flashDeck.length} слов (+15 XP).</p>
+          <h2>Колода пройдена</h2>
+          <p class="muted">
+            ${flashSessionXp > 0
+              ? `Заработано: <b>+${flashSessionXp} XP</b> (сегодня ${state.flashXpToday} / ${FLASH_DAILY_XP_CAP} XP).`
+              : `Дневной лимит XP за карточки (${FLASH_DAILY_XP_CAP} XP) уже получен — отличная тренировка памяти.`}
+          </p>
           <button class="btn" id="flashAgainBtn" style="margin-top:12px;">Новая колода</button>
           <button class="btn btn-secondary" id="flashDoneBtn" style="margin-top:8px;">Выйти</button>
         </div>
@@ -1570,14 +1832,17 @@
     }
 
     const w = flashDeck[flashIdx];
+    const capReached = state.flashXpToday >= FLASH_DAILY_XP_CAP;
     body.innerHTML = `
-      <div class="muted" style="text-align:center;font-weight:700;">Карточка ${flashIdx + 1} из ${flashDeck.length} • Нажми, чтобы перевернуть</div>
+      <div class="muted" style="text-align:center;font-weight:700;">
+        Карточка ${flashIdx + 1} из ${flashDeck.length} • XP сегодня: ${state.flashXpToday}/${FLASH_DAILY_XP_CAP}
+      </div>
       <div class="flashcard-wrap">
         <div class="flashcard ${flashFlipped ? "flipped" : ""}" id="flashCardEl">
           ${!flashFlipped ? `
             <div class="word-tt" style="font-size:28px;">${w.tt}</div>
             ${state.showHints ? `<div class="word-trans" style="margin-top:8px;font-size:13px;">[${w.ph}]</div>` : ""}
-            <div class="muted" style="margin-top:14px;">Тапни, чтобы увидеть перевод</div>
+            <div class="muted" style="margin-top:14px;">Нажми на карточку, чтобы проверить перевод</div>
           ` : `
             <div class="muted" style="font-size:13px;">${w.tt}</div>
             <div style="font-size:24px;font-weight:800;margin-top:6px;color:var(--on-primary-container);">${w.ru}</div>
@@ -1585,12 +1850,14 @@
         </div>
       </div>
       <div style="display:flex;justify-content:center;gap:10px;margin-bottom:14px;">
-        <button class="btn btn-secondary btn-small" id="flashSpeakBtn">🔊 Озвучить</button>
-        <button class="btn btn-secondary btn-small" id="flashSlowBtn">🐢 Медленно</button>
+        <button class="btn btn-secondary btn-small" id="flashSpeakBtn">${ICO.vol} Озвучить</button>
+        <button class="btn btn-secondary btn-small" id="flashSlowBtn">0.7x</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button class="btn btn-secondary" id="flashRepeatBtn">↻ Повторить позже</button>
-        <button class="btn" id="flashKnowBtn">Знаю ✓</button>
+        <button class="btn btn-secondary" id="flashRepeatBtn">Повторить позже</button>
+        <button class="btn ${!flashFlipped ? "disabled" : ""}" id="flashKnowBtn" ${!flashFlipped ? "disabled" : ""}>
+          ${!flashFlipped ? "Сначала переверни" : (capReached ? "Знаю" : `Знаю (+${FLASH_XP_PER_WORD} XP)`)}
+        </button>
       </div>
     `;
 
@@ -1601,12 +1868,23 @@
     document.getElementById("flashSpeakBtn").onclick = () => { trackListen(); window.AppBridge.speak(w.tt, w.ph, false); };
     document.getElementById("flashSlowBtn").onclick = () => { trackListen(); window.AppBridge.speak(w.tt, w.ph, true); };
     document.getElementById("flashRepeatBtn").onclick = () => {
-      flashDeck.push(w);
+      if (flashDeck.length < 25) flashDeck.push(w);
       flashIdx++;
       flashFlipped = false;
       renderFlashcard();
     };
     document.getElementById("flashKnowBtn").onclick = () => {
+      if (!flashFlipped) return;
+      recordWordPracticed(w.tt);
+      const norm = w.tt.trim().toLowerCase();
+      if (state.flashXpToday < FLASH_DAILY_XP_CAP && !state.flashRewardedToday.includes(norm)) {
+        const gain = Math.min(FLASH_XP_PER_WORD, FLASH_DAILY_XP_CAP - state.flashXpToday);
+        state.flashRewardedToday.push(norm);
+        state.flashXpToday += gain;
+        state.xp += gain;
+        flashSessionXp += gain;
+      }
+      saveState(false);
       window.AppBridge.sfxOk();
       flashIdx++;
       flashFlipped = false;
@@ -1614,7 +1892,7 @@
     };
   }
 
-  // ---------- LISTENING TRAINER (🎧 АУДИРОВАНИЕ) ----------
+  // ---------- LISTENING TRAINER ----------
   let listenScore = 0;
 
   function startListening() {
@@ -1629,7 +1907,7 @@
   function closeListening() {
     document.getElementById("listenScreen").classList.remove("open");
     window.MenuMusic.setInLesson(false);
-    saveState();
+    saveState(true);
   }
 
   function renderListenQuestion() {
@@ -1647,8 +1925,10 @@
       <div class="card" style="text-align:center;">
         <div class="muted">Угадано подряд: <b>${listenScore}</b></div>
         <h3 style="margin-top:6px;">Что прозвучало?</h3>
-        <button class="listen-big-btn" id="listenPlayBtn">🔊</button>
-        <div><button class="btn btn-secondary btn-small" id="listenSlowBtn">🐢 Послушать медленнее</button></div>
+        <button class="listen-big-btn" id="listenPlayBtn" aria-label="Послушать">
+          <svg style="width:36px;height:36px;stroke:#FFFFFF;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <div><button class="btn btn-secondary btn-small" id="listenSlowBtn">Послушать медленнее (0.7x)</button></div>
       </div>
       <div id="listenOpts"></div>
       <div id="listenFb" class="feedback-box"></div>
@@ -1668,14 +1948,15 @@
       b.onclick = () => {
         if (locked) return;
         locked = true;
+        recordWordPracticed(target.tt);
         const fb = document.getElementById("listenFb");
         if (o.ru === target.ru) {
           b.classList.add("correct");
           listenScore++;
           state.xp += 10;
-          saveState();
+          saveState(false);
           fb.className = "feedback-box ok";
-          fb.textContent = `Верно! Это было «${target.tt}» (+10 XP)`;
+          fb.textContent = `Верно: «${target.tt}» (+10 XP)`;
           window.AppBridge.sfxOk();
           window.Mascot.cheer();
         } else {
@@ -1686,7 +1967,7 @@
           window.AppBridge.sfxErr();
           window.Mascot.encourage();
         }
-        setTimeout(renderListenQuestion, 1100);
+        setTimeout(renderListenQuestion, 900);
       };
       box.appendChild(b);
     });
@@ -1699,7 +1980,10 @@
         document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
         document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
         btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
+        const tabId = btn.dataset.tab;
+        document.getElementById(tabId).classList.add("active");
+        if (tabId === "tabRoad") renderRoadTab();
+        if (tabId === "tabProgress") renderProgressTab();
       };
     });
     document.getElementById("closeLessonBtn").onclick = closeLesson;
@@ -1722,7 +2006,7 @@
     initNav();
     initOnboarding();
     checkReturningUser();
-    syncWidget();
+    syncWidgetNow();
     startStudyTimer();
   });
 })();

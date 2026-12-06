@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,6 +17,8 @@ ASSETS = ROOT / "app" / "src" / "main" / "assets"
 LESSONS_JS = ASSETS / "js" / "data" / "lessons.js"
 ALPHABET_JS = ASSETS / "js" / "data" / "alphabet.js"
 SENTENCES_JS = ASSETS / "js" / "data" / "sentences.js"
+EXTRA_JS = ASSETS / "js" / "data" / "extra_content.js"
+DICT_2000_JS = ASSETS / "js" / "data" / "dictionary_2000.js"
 AUDIO_DIR = ASSETS / "audio"
 MANIFEST_JS = ASSETS / "js" / "data" / "audio_manifest.js"
 
@@ -69,6 +72,20 @@ def collect_phrases() -> list[str]:
                     for o_tt in objs:
                         parts = [p for p in (sub_tt, t_tt, o_tt, v_tt) if p]
                         phrases.add(" ".join(parts))
+
+    if EXTRA_JS.exists():
+        content = EXTRA_JS.read_text(encoding="utf-8")
+        for m in re.finditer(r'(?:tt|full|reply):\s*"([^"]+)"', content):
+            val = m.group(1).strip()
+            if val:
+                phrases.add(val)
+
+    if DICT_2000_JS.exists():
+        content = DICT_2000_JS.read_text(encoding="utf-8")
+        for m in re.finditer(r'"tt":\s*"([^"]+)"', content):
+            val = m.group(1).strip()
+            if val:
+                phrases.add(val)
 
     return sorted(phrases)
 
@@ -127,16 +144,26 @@ def main():
     manifest = {}
     generated = 0
 
+    to_gen = []
     for text in phrases:
         key = fnv1a_32_hex(text)
         mp3_file = AUDIO_DIR / f"{key}.mp3"
         if mp3_file.exists() and mp3_file.stat().st_size > 200:
             manifest[key] = f"audio/{mp3_file.name}"
-            continue
-        if rhvoice_bin and synth_loud_mp3(text, mp3_file, rhvoice_bin, ffmpeg_bin):
-            if mp3_file.exists():
-                manifest[key] = f"audio/{mp3_file.name}"
-                generated += 1
+        elif rhvoice_bin:
+            to_gen.append((text, key, mp3_file))
+
+    if to_gen:
+        def _worker(item):
+            t, k, path = item
+            ok = synth_loud_mp3(t, path, rhvoice_bin, ffmpeg_bin)
+            return (k, f"audio/{path.name}") if (ok and path.exists()) else None
+
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for res in ex.map(_worker, to_gen):
+                if res:
+                    manifest[res[0]] = res[1]
+                    generated += 1
 
     MANIFEST_JS.write_text(
         "window.AUDIO_MANIFEST = " + json.dumps(manifest, ensure_ascii=False, indent=2) + ";\n",

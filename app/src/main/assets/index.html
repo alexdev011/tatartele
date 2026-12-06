@@ -104,6 +104,7 @@
         </div>
       </div>
 
+      <div id="petMiniCard" class="pet-mini-card"></div>
       <div id="wotdCard" class="wotd-card"></div>
       <div id="lessonsList"></div>
     </section>
@@ -177,11 +178,25 @@
       </div>
 
       <div class="card">
-        <h2>Словарь курса</h2>
+        <h3>Добавить своё слово в словарь</h3>
+        <p class="muted" style="margin:0 0 8px;">Добавленные слова сразу озвучиваются и попадают в карточки и интервальное повторение.</p>
+        <input id="cwTt" class="input-field" placeholder="Татарское слово (например: рәхәт)" />
+        <div class="tatar-kbd" id="cwKbd">
+          <button class="kbd-key">ә</button><button class="kbd-key">ө</button><button class="kbd-key">ү</button>
+          <button class="kbd-key">җ</button><button class="kbd-key">ң</button><button class="kbd-key">һ</button>
+        </div>
+        <input id="cwRu" class="input-field" placeholder="Перевод на русский (например: приятно / уютно)" />
+        <input id="cwPh" class="input-field" placeholder="Транскрипция (необязательно)" />
+        <button class="btn btn-secondary" id="addCustomWordBtn">Добавить слово</button>
+      </div>
+
+      <div class="card">
+        <h2 id="dictTitle">Словарь (2000+ слов)</h2>
         <div class="dict-filter-row">
           <button class="dict-filter-btn active" id="dictAllBtn">Все слова</button>
           <button class="dict-filter-btn" id="dictFavBtn">Избранное</button>
         </div>
+        <select id="dictCatSelect" class="builder-select"><option value="">Все категории</option></select>
         <input id="dictSearch" class="input-field" placeholder="Поиск по татарскому или русскому слову..." />
         <div id="dictList" style="margin-top:10px;"></div>
       </div>
@@ -215,15 +230,71 @@
 
         <div class="week-strip" id="weekStrip"></div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
-          <button class="btn btn-gold" id="startBlitzBtn">Блиц</button>
-          <button class="btn btn-secondary" id="startMatchBtn">Найди пару</button>
+        <div style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text-muted);">
+            <span>Цель на сегодня</span>
+            <span id="dailyGoalText">0 / 10 слов</span>
+          </div>
+          <div class="progress-track" style="margin-top:5px;">
+            <div class="progress-fill" id="dailyGoalBar" style="background:var(--gold-light);"></div>
+          </div>
+          <div class="goal-pills" id="goalPills">
+            <button class="goal-pill" data-goal="5">5 слов</button>
+            <button class="goal-pill" data-goal="10">10 слов</button>
+            <button class="goal-pill" data-goal="20">20 слов</button>
+            <button class="goal-pill" data-goal="30">30 слов</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Тренажёры для запоминания</h2>
+        <div class="trainer-grid">
+          <button class="trainer-btn accent" id="startSrsBtn">
+            <span class="trainer-btn-title">Интервальное (SRS)</span>
+            <span class="trainer-btn-sub" id="srsDueSub">Умные интервалы</span>
+          </button>
+          <button class="trainer-btn" id="startMistakesBtn">
+            <span class="trainer-btn-title">Работа над ошибками</span>
+            <span class="trainer-btn-sub" id="mistakesCountSub">0 сложных слов</span>
+          </button>
+          <button class="trainer-btn" id="startSpellingBtn">
+            <span class="trainer-btn-title">Письмо и диктант</span>
+            <span class="trainer-btn-sub">Набор с тат. клавиатурой</span>
+          </button>
+          <button class="trainer-btn" id="startAnagramBtn">
+            <span class="trainer-btn-title">Собери слово</span>
+            <span class="trainer-btn-sub">По буквам (анаграмма)</span>
+          </button>
+          <button class="trainer-btn" id="startDialoguesBtn">
+            <span class="trainer-btn-title">Диалоги (6 тем)</span>
+            <span class="trainer-btn-sub">Живые ситуации</span>
+          </button>
+          <button class="trainer-btn" id="startReadingBtn">
+            <span class="trainer-btn-title">Чтение текстов</span>
+            <span class="trainer-btn-sub">Перевод по нажатию</span>
+          </button>
+          <button class="trainer-btn" id="startHarmonyBtn">
+            <span class="trainer-btn-title">Гармония гласных</span>
+            <span class="trainer-btn-sub">Окончания и падежи</span>
+          </button>
+          <button class="trainer-btn" id="startFlashBtn">
+            <span class="trainer-btn-title">Карточки слов</span>
+            <span class="trainer-btn-sub">Лимит 30 XP/день</span>
+          </button>
+          <button class="trainer-btn" id="startListenBtn">
+            <span class="trainer-btn-title">Аудирование</span>
+            <span class="trainer-btn-sub">Понимание на слух</span>
+          </button>
+          <button class="trainer-btn" id="startMatchBtn">
+            <span class="trainer-btn-title">Найди пару</span>
+            <span class="trainer-btn-sub">5 пар за раунд</span>
+          </button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-          <button class="btn btn-secondary" id="startFlashBtn">Карточки</button>
-          <button class="btn btn-secondary" id="startListenBtn">Аудирование</button>
+          <button class="btn btn-gold" id="startBlitzBtn">Блиц</button>
+          <button class="btn btn-secondary" id="startReviewBtn">Быстрый повтор</button>
         </div>
-        <button class="btn btn-secondary" id="startReviewBtn" style="margin-top:8px;">Повторение пройденного</button>
       </div>
 
       <div class="card">
@@ -365,6 +436,24 @@
     <div class="lesson-body" id="grammarBody"></div>
   </div>
 
+  <!-- TAMAGOTCHI PET ROOM OVERLAY -->
+  <div class="lesson-screen" id="petScreen">
+    <div class="lesson-top">
+      <button class="btn btn-secondary btn-small" id="closePetBtn">✕</button>
+      <div style="font-weight:800;font-size:15px;">Комната спутника</div>
+    </div>
+    <div class="lesson-body" id="petBody"></div>
+  </div>
+
+  <!-- UNIVERSAL TRAINER OVERLAY (SRS, MISTAKES, SPELLING, ANAGRAM, DIALOGUES, READING, HARMONY) -->
+  <div class="lesson-screen" id="trainerScreen">
+    <div class="lesson-top">
+      <button class="btn btn-secondary btn-small" id="closeTrainerBtn">✕</button>
+      <div id="trainerTitle" style="font-weight:800;font-size:15px;">Тренажёр</div>
+    </div>
+    <div class="lesson-body" id="trainerBody"></div>
+  </div>
+
   <!-- SIMPLIFIED TATAR MASCOT ON THE SIDE -->
   <div class="mascot-dock">
     <div class="mascot-bubble" id="mascotBubble"></div>
@@ -405,6 +494,10 @@
   <script src="js/data/alphabet.js"></script>
   <script src="js/data/lessons.js"></script>
   <script src="js/data/sentences.js"></script>
+  <script src="js/data/extra_content.js"></script>
+  <script src="js/data/dictionary_2000.js"></script>
+  <script src="js/tamagotchi.js"></script>
+  <script src="js/trainers.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

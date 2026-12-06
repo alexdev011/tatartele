@@ -79,6 +79,11 @@
     lastOpenTs: 0,
     userName: "",
     updateRepo: "",
+    dailyWordGoal: 10,
+    customWords: [],
+    srs: {},
+    mistakes: {},
+    pet: null,
     favoriteWords: [],
     myNotes: []
   };
@@ -138,6 +143,8 @@
     if (!norm) return;
     if (!state.wordsToday.includes(norm)) state.wordsToday.push(norm);
     if (!state.wordsAll.includes(norm)) state.wordsAll.push(norm);
+    if (window.Trainers) window.Trainers.enqueueSrs(tt);
+    if (window.Tamagotchi) window.Tamagotchi.rewardActivity("word");
     const t = todayStr();
     if (!state.studyDays.includes(t)) {
       state.studyDays.push(t);
@@ -222,7 +229,21 @@
 
   function getAllWordsFlat() {
     const words = [];
-    window.TATAR_COURSE.forEach(g => g.lessons.forEach(l => l.words.forEach(w => words.push(w))));
+    const seen = new Set();
+    const pushUnique = (w, defaultCat) => {
+      if (!w || !w.tt) return;
+      const k = w.tt.trim().toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      words.push(Object.assign({ cat: defaultCat || "Курс" }, w));
+    };
+    if (Array.isArray(state.customWords)) {
+      state.customWords.forEach(w => pushUnique(w, "Личный словарь"));
+    }
+    window.TATAR_COURSE.forEach(g => g.lessons.forEach(l => l.words.forEach(w => pushUnique(w, "Уроки курса"))));
+    if (Array.isArray(window.TATAR_EXTRA_WORDS)) {
+      window.TATAR_EXTRA_WORDS.forEach(w => pushUnique(w, w.cat || "Словарь"));
+    }
     return words;
   }
 
@@ -650,6 +671,7 @@
           window.Mascot.cheer();
         } else {
           b.classList.add("wrong");
+          if (window.Trainers) window.Trainers.recordMistake(q.tt);
           fb.className = "feedback-box err";
           fb.textContent = `Правильный перевод: ${q.ru}`;
           window.AppBridge.sfxErr();
@@ -713,6 +735,8 @@
 
   window.handleAndroidBack = function () {
     const overlays = [
+      ["petScreen", () => window.Tamagotchi && window.Tamagotchi.closeRoom()],
+      ["trainerScreen", () => window.Trainers && window.Trainers.closeScreen()],
       ["grammarScreen", closeGrammar],
       ["flashScreen", closeFlashcards],
       ["listenScreen", closeListening],
@@ -935,6 +959,7 @@
     }
     ensureDailyReset(state);
     state.dailyLessons = (state.dailyLessons || 0) + 1;
+    if (window.Tamagotchi) window.Tamagotchi.rewardActivity("lesson");
     updateStreak();
     saveState(true);
     renderLessons();
@@ -1031,6 +1056,7 @@
         } else {
           b.classList.add("wrong");
           blitzScore = 0;
+          if (window.Trainers) window.Trainers.recordMistake(target.tt);
           fb.className = "feedback-box err";
           fb.textContent = `Правильно: ${target.ru}`;
           window.AppBridge.sfxErr();
@@ -1134,25 +1160,50 @@
     });
 
     const dictRoot = document.getElementById("dictList");
+    const dictTitle = document.getElementById("dictTitle");
     const search = document.getElementById("dictSearch");
+    const catSelect = document.getElementById("dictCatSelect");
     const allBtn = document.getElementById("dictAllBtn");
     const favBtn = document.getElementById("dictFavBtn");
     const allWords = getAllWordsFlat();
+    const PAGE_SIZE = 60;
     let onlyFavs = false;
+    let selectedCat = "";
+    let visibleLimit = PAGE_SIZE;
+
+    if (dictTitle) dictTitle.textContent = `Словарь (${allWords.length} слов)`;
+
+    if (catSelect) {
+      const cats = Array.from(new Set(allWords.map(w => w.cat).filter(Boolean)));
+      catSelect.innerHTML = `<option value="">Все категории (${allWords.length})</option>`;
+      cats.forEach(c => {
+        const cnt = allWords.filter(w => w.cat === c).length;
+        catSelect.add(new Option(`${c} (${cnt})`, c));
+      });
+      catSelect.onchange = () => {
+        selectedCat = catSelect.value;
+        visibleLimit = PAGE_SIZE;
+        drawDict(search.value);
+      };
+    }
 
     function drawDict(filter = "") {
-      const q = filter.toLowerCase();
+      const q = (filter || "").trim().toLowerCase();
       const favs = new Set(state.favoriteWords || []);
       dictRoot.innerHTML = "";
       const filtered = allWords.filter(w => {
         if (onlyFavs && !favs.has(w.tt)) return false;
+        if (selectedCat && w.cat !== selectedCat) return false;
+        if (!q) return true;
         return w.tt.toLowerCase().includes(q) || w.ru.toLowerCase().includes(q);
       });
       if (!filtered.length) {
         dictRoot.innerHTML = `<div class="muted" style="text-align:center;padding:16px;">${onlyFavs ? "В избранном пока пусто. Нажми на звёздочку рядом со словом." : "Ничего не найдено."}</div>`;
         return;
       }
-      filtered.forEach(w => {
+      const slice = filtered.slice(0, visibleLimit);
+      const frag = document.createDocumentFragment();
+      slice.forEach(w => {
         const isFav = favs.has(w.tt);
         const row = document.createElement("div");
         row.className = "word-row";
@@ -1174,14 +1225,27 @@
         btns[0].onclick = () => { toggleFavoriteWord(w.tt); drawDict(search.value); };
         btns[1].onclick = () => { trackListen(); window.AppBridge.speak(w.tt, w.ph, false); };
         btns[2].onclick = () => { trackListen(); window.AppBridge.speak(w.tt, w.ph, true); };
-        dictRoot.appendChild(row);
+        frag.appendChild(row);
       });
+      dictRoot.appendChild(frag);
+
+      if (filtered.length > visibleLimit) {
+        const moreBtn = document.createElement("button");
+        moreBtn.className = "btn btn-secondary";
+        moreBtn.style.marginTop = "8px";
+        moreBtn.textContent = `Показать ещё (показано ${visibleLimit} из ${filtered.length})`;
+        moreBtn.onclick = () => {
+          visibleLimit += PAGE_SIZE;
+          drawDict(search.value);
+        };
+        dictRoot.appendChild(moreBtn);
+      }
     }
     if (allBtn && favBtn) {
-      allBtn.onclick = () => { onlyFavs = false; allBtn.classList.add("active"); favBtn.classList.remove("active"); drawDict(search.value); };
-      favBtn.onclick = () => { onlyFavs = true; favBtn.classList.add("active"); allBtn.classList.remove("active"); drawDict(search.value); };
+      allBtn.onclick = () => { onlyFavs = false; visibleLimit = PAGE_SIZE; allBtn.classList.add("active"); favBtn.classList.remove("active"); drawDict(search.value); };
+      favBtn.onclick = () => { onlyFavs = true; visibleLimit = PAGE_SIZE; favBtn.classList.add("active"); allBtn.classList.remove("active"); drawDict(search.value); };
     }
-    search.oninput = () => drawDict(search.value);
+    search.oninput = () => { visibleLimit = PAGE_SIZE; drawDict(search.value); };
     drawDict();
   }
 
@@ -1275,6 +1339,25 @@
     if (elTime) elTime.textContent = formatStudyTime(state.studySecondsTotal);
     if (elBar) elBar.style.width = pct + "%";
     renderWeekStrip();
+
+    const goal = state.dailyWordGoal || 10;
+    const goalText = document.getElementById("dailyGoalText");
+    const goalBar = document.getElementById("dailyGoalBar");
+    if (goalText) goalText.textContent = `${state.wordsToday.length} / ${goal} слов`;
+    if (goalBar) goalBar.style.width = Math.min(100, Math.round((state.wordsToday.length / goal) * 100)) + "%";
+    document.querySelectorAll(".goal-pill").forEach(p => {
+      p.classList.toggle("active", Number(p.dataset.goal) === goal);
+    });
+
+    if (window.Trainers) {
+      const due = window.Trainers.getDueSrsWords().length;
+      const mis = window.Trainers.getMistakeWords().length;
+      const srsSub = document.getElementById("srsDueSub");
+      const misSub = document.getElementById("mistakesCountSub");
+      if (srsSub) srsSub.textContent = due > 0 ? `К повтору: ${due} сл.` : "Всё повторено";
+      if (misSub) misSub.textContent = mis > 0 ? `${mis} сложных слов` : "Ошибок нет";
+    }
+    if (window.Tamagotchi) window.Tamagotchi.renderMiniCard();
   }
 
   // ---------- PROGRESS & SETTINGS ----------
@@ -1495,6 +1578,48 @@
     document.getElementById("closeListenBtn").onclick = closeListening;
     document.getElementById("openGrammarBtn").onclick = openGrammar;
     document.getElementById("closeGrammarBtn").onclick = closeGrammar;
+    document.getElementById("closePetBtn").onclick = () => window.Tamagotchi.closeRoom();
+    document.getElementById("closeTrainerBtn").onclick = () => window.Trainers.closeScreen();
+
+    document.getElementById("startSrsBtn").onclick = () => window.Trainers.startSrs();
+    document.getElementById("startMistakesBtn").onclick = () => window.Trainers.startMistakes();
+    document.getElementById("startSpellingBtn").onclick = () => window.Trainers.startSpelling();
+    document.getElementById("startAnagramBtn").onclick = () => window.Trainers.startAnagram();
+    document.getElementById("startDialoguesBtn").onclick = () => window.Trainers.startDialogues();
+    document.getElementById("startReadingBtn").onclick = () => window.Trainers.startReading();
+    document.getElementById("startHarmonyBtn").onclick = () => window.Trainers.startHarmony();
+
+    document.querySelectorAll(".goal-pill").forEach(btn => {
+      btn.onclick = () => {
+        state.dailyWordGoal = Number(btn.dataset.goal) || 10;
+        saveState(false);
+      };
+    });
+
+    // Custom Words (Личный словарь)
+    const cwTt = document.getElementById("cwTt");
+    const cwRu = document.getElementById("cwRu");
+    const cwPh = document.getElementById("cwPh");
+    document.querySelectorAll("#cwKbd .kbd-key").forEach(k => {
+      k.onclick = () => { cwTt.value += k.textContent; cwTt.focus(); };
+    });
+    document.getElementById("addCustomWordBtn").onclick = () => {
+      const tt = (cwTt.value || "").trim();
+      const ru = (cwRu.value || "").trim();
+      const ph = (cwPh.value || "").trim() || tt;
+      if (!tt || !ru) {
+        window.Mascot.say("Введи татарское слово и его перевод.", "thinking");
+        return;
+      }
+      if (!Array.isArray(state.customWords)) state.customWords = [];
+      state.customWords.unshift({ tt, ru, ph });
+      window.Trainers.enqueueSrs(tt);
+      cwTt.value = ""; cwRu.value = ""; cwPh.value = "";
+      saveState(true);
+      renderAlphabetAndDict();
+      window.AppBridge.sfxOk();
+      window.Mascot.say(`Слово «${tt}» добавлено в словарь и SRS.`, "happy");
+    };
 
     // Widgets
     document.getElementById("pinBigWidgetBtn").onclick = () => {
@@ -1558,6 +1683,8 @@
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== "object") throw new Error("bad");
         state = ensureDailyReset(Object.assign({}, defaultState, parsed));
+        window.Trainers.init({ state, saveState, trackListen, recordWordPracticed, getAllWordsFlat, getAllLessonsFlat });
+        window.Tamagotchi.init({ state, saveState, trackListen, recordWordPracticed, getAllWordsFlat, getAllLessonsFlat });
         applyAppearance();
         saveState(true);
         renderLessons();
@@ -1962,6 +2089,7 @@
         } else {
           b.classList.add("wrong");
           listenScore = 0;
+          if (window.Trainers) window.Trainers.recordMistake(target.tt);
           fb.className = "feedback-box err";
           fb.textContent = `Это было «${target.tt}» — ${target.ru}`;
           window.AppBridge.sfxErr();
@@ -1991,7 +2119,17 @@
 
   // ---------- BOOT ----------
   document.addEventListener("DOMContentLoaded", () => {
-    window.Mascot.init();
+    const sharedCtx = {
+      state,
+      saveState,
+      trackListen,
+      recordWordPracticed,
+      getAllWordsFlat,
+      getAllLessonsFlat
+    };
+    window.Mascot.init(() => window.Tamagotchi && window.Tamagotchi.openRoom());
+    window.Trainers.init(sharedCtx);
+    window.Tamagotchi.init(sharedCtx);
     applyAppearance();
     window.MenuMusic.init(state.musicEnabled);
     renderHeader();

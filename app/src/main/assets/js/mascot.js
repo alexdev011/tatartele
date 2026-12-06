@@ -4,23 +4,21 @@ window.Mascot = (function () {
   let isTucked = false;
   let currentHat = { main: "#0F766E", trim: "#F59E0B" };
   let currentMood = "neutral";
+  let onOpenPetRoom = null;
 
   const TIPS = [
     "Нажимай на кнопку динамика, чтобы послушать слово, или на «0.7x» для медленного произношения.",
     "В татарском языке нет мужского и женского рода: «ул» — это и он, и она.",
     "Ударение почти всегда падает на последний слог: кита́п, алма́, сәла́м, рәхмә́т.",
     "После чисел существительное всегда стоит в единственном числе: «өч алма» (три яблока).",
-    "Пять минут в день дают больше пользы, чем час раз в неделю.",
+    "Проходи уроки и повторяй слова — за это ты получаешь угощения, чтобы кормить меня.",
     "Глагол в татарском предложении почти всегда стоит в самом конце.",
     "Закон гармонии гласных: мягкие окончания идут к мягким словам, твёрдые — к твёрдым.",
-    "Буква «Ә» звучит как мягкое «а» в слове «мяч». Пример: әни (мама).",
-    "Буква «Җ» звучит мягко, как «джь». Пример: җир (земля).",
-    "Буква «Ң» — носовое «н», как в английском «song». Пример: яңа (новый).",
-    "Буква «Һ» — лёгкий выдох без хрипоты, как «h» в слове «hello».",
-    "Загляни в «Справочник грамматики» во вкладке «Словарь» — там все главные таблицы.",
-    "Слова, которые сложно запомнить, отмечай звёздочкой в словаре, чтобы повторять в карточках.",
-    "Пословица: «Тел белгән — ил белер» (Кто знает язык — познает мир).",
-    "Двойное нажатие по мне — и я чуть припрячусь сбоку, чтобы не мешать."
+    "Интервальное повторение (SRS) напоминает слово ровно перед тем, как ты его забудешь.",
+    "Попробуй режим «Письмо» или «Собери слово» — так особые буквы ә, ө, ү, җ, ң, һ запоминаются быстрее.",
+    "Загляни в «Диалоги» и «Чтение» — там живые ситуации и тексты с озвучкой.",
+    "Слова, в которых ошибся, автоматически попадают в «Работу над ошибками».",
+    "Двойное нажатие по мне — и я припрячусь сбоку. Долгое или кнопка в меню — открыть мою комнату."
   ];
 
   const OK_PHRASES = [
@@ -33,22 +31,24 @@ window.Mascot = (function () {
   ];
 
   const ERR_PHRASES = [
-    "Борчылма, ничего страшного. Попробуй ещё раз.",
+    "Борчылма, ничего страшного. Слово добавил в «Ошибки», ещё закрепим.",
     "Почти. Посмотри на подсказку ниже.",
-    "Запомни это слово — оно ещё встретится.",
+    "Запомни это слово — оно ещё встретится в повторении.",
     "Ошибаться нормально, так запоминается крепче."
   ];
 
   const WIN_PHRASES = [
-    "Афәрин! Урок пройден.",
+    "Афәрин! Урок пройден, я получил заряд энергии.",
     "Отличная работа, шаг за шагом к цели.",
-    "Бик шәп! Прогресс обновлён."
+    "Бик шәп! Прогресс и угощения обновлены."
   ];
 
   function buildSvg(mood) {
     const hat = currentHat.main;
     const trim = currentHat.trim;
     let face = "";
+    let extra = "";
+
     if (mood === "happy") {
       face = `
         <path d="M52 68 Q58 60 64 68" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round" fill="none"/>
@@ -62,11 +62,18 @@ window.Mascot = (function () {
         <path d="M76 67 Q82 60 88 67" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round" fill="none"/>
         <path d="M61 80 Q70 89 79 80" stroke="#1E293B" stroke-width="3" stroke-linecap="round" fill="none"/>
         <path d="M112 24 L114 30 L120 32 L114 34 L112 40 L110 34 L104 32 L110 30 Z" fill="#F59E0B"/>`;
-    } else if (mood === "encourage") {
+    } else if (mood === "hungry" || mood === "encourage") {
       face = `
-        <path d="M52 68 Q58 73 64 68" stroke="#1E293B" stroke-width="3" stroke-linecap="round" fill="none"/>
-        <path d="M76 68 Q82 73 88 68" stroke="#1E293B" stroke-width="3" stroke-linecap="round" fill="none"/>
-        <path d="M64 82 Q70 79 76 82" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" fill="none"/>`;
+        <path d="M52 68 Q58 74 64 68" stroke="#1E293B" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M76 68 Q82 74 88 68" stroke="#1E293B" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M64 83 Q70 79 76 83" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" fill="none"/>`;
+    } else if (mood === "sleepy") {
+      face = `
+        <path d="M52 69 L64 69" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+        <path d="M76 69 L88 69" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="70" cy="82" rx="4" ry="3" fill="#1E293B" fill-opacity="0.7"/>`;
+      extra = `<text x="104" y="34" font-family="sans-serif" font-size="14" font-weight="800" fill="${trim}">z</text>
+               <text x="115" y="23" font-family="sans-serif" font-size="11" font-weight="800" fill="${trim}" opacity="0.75">z</text>`;
     } else if (mood === "thinking") {
       face = `
         <path d="M52 68 L64 68" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
@@ -88,6 +95,7 @@ window.Mascot = (function () {
       <path d="M41 54 C43 32 97 32 99 54 Z" fill="${hat}"/>
       <rect x="40" y="49" width="60" height="6" rx="3" fill="${trim}"/>
       ${face}
+      ${extra}
     </svg>`;
   }
 
@@ -107,13 +115,13 @@ window.Mascot = (function () {
     clearTimeout(emotionTimer);
     if (revertAfterMs > 0 && currentMood !== 'neutral') {
       emotionTimer = setTimeout(() => {
-        currentMood = 'neutral';
+        currentMood = window.Tamagotchi ? window.Tamagotchi.getBaseMood() : 'neutral';
         render();
       }, revertAfterMs);
     }
   }
 
-  function say(text, mood = 'neutral', duration = 3800) {
+  function say(text, mood = 'neutral', duration = 3600) {
     const bubble = document.getElementById('mascotBubble');
     const btn = document.getElementById('mascotBtn');
     if (!bubble || !btn) return;
@@ -136,7 +144,8 @@ window.Mascot = (function () {
     }, duration);
   }
 
-  function init() {
+  function init(openRoomCb) {
+    onOpenPetRoom = openRoomCb || null;
     const btn = document.getElementById('mascotBtn');
     if (!btn) return;
     render();
@@ -144,13 +153,15 @@ window.Mascot = (function () {
     let lastTap = 0;
     btn.addEventListener('click', () => {
       const now = Date.now();
-      if (now - lastTap < 350) {
+      if (now - lastTap < 340) {
         isTucked = !isTucked;
         btn.classList.toggle('tucked', isTucked);
         document.getElementById('mascotBubble')?.classList.remove('show');
+      } else if (onOpenPetRoom) {
+        onOpenPetRoom();
       } else {
         const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
-        say(tip, 'thinking', 4600);
+        say(tip, 'thinking', 4400);
       }
       lastTap = now;
     });
@@ -161,8 +172,9 @@ window.Mascot = (function () {
     say,
     setStyle,
     setEmotion,
-    cheer() { say(OK_PHRASES[Math.floor(Math.random() * OK_PHRASES.length)], 'happy', 2400); },
-    proud(msg) { say(msg || WIN_PHRASES[Math.floor(Math.random() * WIN_PHRASES.length)], 'proud', 4200); },
+    buildSvg,
+    cheer() { say(OK_PHRASES[Math.floor(Math.random() * OK_PHRASES.length)], 'happy', 2200); },
+    proud(msg) { say(msg || WIN_PHRASES[Math.floor(Math.random() * WIN_PHRASES.length)], 'proud', 4000); },
     encourage() { say(ERR_PHRASES[Math.floor(Math.random() * ERR_PHRASES.length)], 'encourage', 3000); }
   };
 })();

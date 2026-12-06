@@ -1556,3 +1556,133 @@ body {
 .update-status.show {
   display: block;
 }
+
+
+/* ===== TAMAGOTCHI PET CARD & ROOM ===== */
+.pet-mini-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pet-mini-bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pet-mini-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.pet-room-avatar {
+  width: 132px;
+  height: 154px;
+  margin: 4px auto;
+}
+
+.pet-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.pet-bar-row {
+  display: grid;
+  grid-template-columns: 82px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.pet-bar-row b {
+  text-align: right;
+  color: var(--text);
+}
+
+/* ===== PRACTICE HUB GRID ===== */
+.trainer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.trainer-btn {
+  background: var(--surface-variant);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.trainer-btn:active {
+  transform: scale(0.98);
+}
+
+.trainer-btn.accent {
+  background: var(--primary-container);
+  border-color: var(--primary);
+  color: var(--on-primary-container);
+}
+
+.trainer-btn-title {
+  font-weight: 800;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+
+.trainer-btn-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.trainer-btn.accent .trainer-btn-sub {
+  color: var(--on-primary-container);
+  opacity: 0.85;
+}
+
+.goal-pills {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.goal-pill {
+  flex: 1;
+  border: 1.5px solid var(--border);
+  background: var(--surface-variant);
+  color: var(--text-muted);
+  border-radius: 11px;
+  padding: 7px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.goal-pill.active {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}

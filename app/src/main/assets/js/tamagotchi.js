@@ -97,18 +97,24 @@ window.Tamagotchi = (function () {
     const mood = getBaseMood();
 
     slot.innerHTML = `
-      <div style="width:52px;height:60px;flex-shrink:0;">${window.Mascot.buildSvg(mood)}</div>
-      <div style="flex:1;min-width:0;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-          <div style="font-weight:800;font-size:14px;">${p.name} • ${st.name}</div>
-          <span class="road-badge" style="margin:0;">Угощения: ${p.food}</span>
+      <div class="pet-mini-top">
+        <div class="pet-mini-avatar">${window.Mascot.buildSvg(mood)}</div>
+        <div class="pet-mini-meta">
+          <div class="pet-mini-name">${p.name} · ${st.name}</div>
+          <div class="pet-mini-treats">Угощения: <b>${p.food}</b></div>
         </div>
-        <div class="pet-mini-bars">
-          <div class="pet-mini-bar"><span>Сытость</span><div class="progress-track"><div class="progress-fill" style="width:${p.hunger}%"></div></div></div>
-          <div class="pet-mini-bar"><span>Настроение</span><div class="progress-track"><div class="progress-fill" style="width:${p.mood}%;background:var(--gold-light)"></div></div></div>
+        <button class="btn btn-secondary btn-small" id="openPetFromHomeBtn" style="flex-shrink:0;white-space:nowrap;">Уход</button>
+      </div>
+      <div class="pet-mini-bars">
+        <div class="pet-mini-bar">
+          <div class="pet-mini-bar-head"><span>Сытость</span><b>${p.hunger}%</b></div>
+          <div class="pet-mini-track"><div class="pet-mini-fill" style="width:${p.hunger}%"></div></div>
+        </div>
+        <div class="pet-mini-bar">
+          <div class="pet-mini-bar-head"><span>Настроение</span><b>${p.mood}%</b></div>
+          <div class="pet-mini-track"><div class="pet-mini-fill mood" style="width:${p.mood}%"></div></div>
         </div>
       </div>
-      <button class="btn btn-secondary btn-small" id="openPetFromHomeBtn">Уход</button>
     `;
     document.getElementById("openPetFromHomeBtn").onclick = openRoom;
   }
@@ -186,15 +192,7 @@ window.Tamagotchi = (function () {
       </div>
     `;
 
-    document.getElementById("renamePetBtn").onclick = () => {
-      const n = prompt("Новое имя для питомца:", p.name);
-      if (n && n.trim()) {
-        p.name = n.trim().slice(0, 18);
-        ctx.saveState(false);
-        renderRoom();
-        renderMiniCard();
-      }
-    };
+    document.getElementById("renamePetBtn").onclick = openRenameModal;
 
     document.getElementById("petStrokeBtn").onclick = () => {
       if ((Date.now() - (p.lastPetTs || 0)) <= 60000) {
@@ -227,7 +225,7 @@ window.Tamagotchi = (function () {
           <div class="word-tt" style="font-size:15px;">${f.name}</div>
           <div class="word-ru">Сытость +${f.hunger} • Настроение +${f.mood}</div>
         </div>
-        <button class="btn ${canBuy ? "" : "btn-ghost"} btn-small" ${canBuy ? "" : "disabled"}>
+        <button class="btn ${canBuy ? "" : "btn-ghost"} btn-small" style="flex-shrink:0;white-space:nowrap;" ${canBuy ? "" : "disabled"}>
           Дать (${f.cost})
         </button>
       `;
@@ -251,6 +249,45 @@ window.Tamagotchi = (function () {
     });
   }
 
+
+  function openRenameModal() {
+    if (!ctx) return;
+    const p = ensurePet(ctx.state);
+    const modal = document.getElementById("renamePetModal");
+    const inp = document.getElementById("renamePetInput");
+    if (!modal || !inp) return;
+    inp.value = p.name || "Алмаз";
+    modal.classList.add("open");
+    setTimeout(() => { inp.focus(); inp.select(); }, 60);
+
+    document.querySelectorAll("#renamePetKbd .kbd-key").forEach(k => {
+      k.onclick = () => {
+        if ((inp.value || "").length < 18) {
+          inp.value += k.textContent;
+          inp.focus();
+        }
+      };
+    });
+
+    document.getElementById("renamePetCancelBtn").onclick = closeRenameModal;
+    modal.onclick = (e) => { if (e.target === modal) closeRenameModal(); };
+    document.getElementById("renamePetSaveBtn").onclick = () => {
+      const val = (inp.value || "").trim().slice(0, 18);
+      if (!val) return;
+      p.name = val;
+      ctx.saveState(false);
+      closeRenameModal();
+      renderRoom();
+      renderMiniCard();
+      window.AppBridge.sfxOk();
+    };
+  }
+
+  function closeRenameModal() {
+    const modal = document.getElementById("renamePetModal");
+    if (modal) modal.classList.remove("open");
+  }
+
   return {
     init(appCtx) {
       ctx = appCtx;
@@ -263,6 +300,8 @@ window.Tamagotchi = (function () {
     rewardActivity,
     renderMiniCard,
     openRoom,
-    closeRoom
+    closeRoom,
+    openRenameModal,
+    closeRenameModal
   };
 })();

@@ -67,7 +67,7 @@
       </div>
       <div class="topbar-pills">
         <div class="pill-fire" title="Серия дней">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 2c.5 4-3 6-3 10a5 5 0 0 0 10 0c0-3-1.5-5.5-3-7 0 2-1 3-2 3 0-2.5-.5-4.5-2-6z"/></svg>
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
           <span id="streakVal">1</span>
         </div>
         <div class="pill-xp" title="Опыт">
@@ -454,6 +454,27 @@
     <div class="lesson-body" id="trainerBody"></div>
   </div>
 
+  <!-- CUSTOM RENAME PET MODAL -->
+  <div class="onboarding-overlay" id="renamePetModal">
+    <div class="onboarding-card" style="text-align:left;">
+      <h3 style="margin:0 0 6px;font-size:17px;">Имя спутника</h3>
+      <p class="muted" style="margin:0 0 12px;">Придумай имя для своего питомца (до 18 символов).</p>
+      <input id="renamePetInput" class="input-field" maxlength="18" autocomplete="off" placeholder="Например: Алмаз" style="font-weight:700;font-size:15px;" />
+      <div class="tatar-kbd" id="renamePetKbd" style="margin-bottom:14px;">
+        <button type="button" class="kbd-key">ә</button>
+        <button type="button" class="kbd-key">ө</button>
+        <button type="button" class="kbd-key">ү</button>
+        <button type="button" class="kbd-key">җ</button>
+        <button type="button" class="kbd-key">ң</button>
+        <button type="button" class="kbd-key">һ</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn btn-secondary" id="renamePetCancelBtn">Отмена</button>
+        <button type="button" class="btn" id="renamePetSaveBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SIMPLIFIED TATAR MASCOT ON THE SIDE -->
   <div class="mascot-dock">
     <div class="mascot-bubble" id="mascotBubble"></div>
@@ -465,7 +486,7 @@
   <!-- MATERIAL 3 BOTTOM NAV WITH CLEAN SVG ICONS -->
   <nav class="bottom-nav">
     <button class="nav-item active" data-tab="tabLessons">
-      <span class="nav-pill"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+      <span class="nav-pill"><svg class="ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
       Уроки
     </button>
     <button class="nav-item" data-tab="tabRoad">

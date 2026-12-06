@@ -1,4 +1,4 @@
-name: Build & Release TatarTele APK (v13)
+name: Build & Release TatarTele APK (v18)
 
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y scons pkg-config rhvoice rhvoice-tatar ffmpeg
 
-      - name: Generate clear Tatar MP3 audio (all 75 lessons + alphabet + builder)
+      - name: Generate clear Tatar MP3 audio (lessons + alphabet + builder + dialogues + readings)
         run: python3 tools/generate_tatar_audio.py
 
       - name: Build and embed native RHVoice Android engine for custom phrases
@@ -53,15 +53,15 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK (signed with stable keystore for seamless updates)
-        run: gradle assembleDebug
+      - name: Build Release APK (signed with stable keystore, Play Protect friendly)
+        run: gradle assembleRelease
 
       - name: Extract app version & prepare APK filename
         id: ver
         run: |
           VER=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           echo "version=$VER" >> "$GITHUB_OUTPUT"
-          cp app/build/outputs/apk/debug/app-debug.apk "TatarTele-v${VER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "TatarTele-v${VER}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

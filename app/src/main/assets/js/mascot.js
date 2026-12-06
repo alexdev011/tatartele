@@ -157,11 +157,16 @@ window.Mascot = (function () {
         isTucked = !isTucked;
         btn.classList.toggle('tucked', isTucked);
         document.getElementById('mascotBubble')?.classList.remove('show');
-      } else if (onOpenPetRoom) {
-        onOpenPetRoom();
       } else {
-        const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
-        say(tip, 'thinking', 4400);
+        const baseMood = window.Tamagotchi ? window.Tamagotchi.getBaseMood() : 'neutral';
+        if (baseMood === 'hungry' && Math.random() < 0.45) {
+          say("Я проголодался! Загляни в «Уход» и покорми меня.", 'hungry', 4000);
+        } else if (baseMood === 'sleepy' && Math.random() < 0.45) {
+          say("Энергия на исходе — давай пройдём пару слов!", 'sleepy', 4000);
+        } else {
+          const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+          say(tip, 'thinking', 4400);
+        }
       }
       lastTap = now;
     });

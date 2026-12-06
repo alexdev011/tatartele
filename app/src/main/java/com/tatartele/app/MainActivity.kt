@@ -13,7 +13,6 @@ import android.media.PlaybackParams
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -24,17 +23,10 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import org.json.JSONObject
-import java.io.BufferedInputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -74,8 +66,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val settings: WebSettings = webView.settings
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
-        settings.allowFileAccess = true
-        settings.databaseEnabled = true
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
         settings.mediaPlaybackRequiresUserGesture = false
         settings.cacheMode = WebSettings.LOAD_NO_CACHE
 
@@ -219,142 +211,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         )
     }
 
-    private fun evalJsCallback(js: String) {
+    private fun openReleasesPageInternal(repoSlug: String) {
         runOnUiThread {
             try {
-                webView.evaluateJavascript(js, null)
-            } catch (_: Throwable) {}
-        }
-    }
-
-    private fun checkUpdateInternal(repoSlug: String) {
-        ioExecutor.execute {
-            val res = JSONObject()
-            try {
-                val cleanSlug = repoSlug.trim().removePrefix("https://github.com/").removeSuffix("/")
-                if (!cleanSlug.contains("/")) {
-                    res.put("ok", false)
-                    res.put("error", "Укажи репозиторий в формате имя_пользователя/название_репозитория")
-                    evalJsCallback("if(window.onUpdateCheckResult) window.onUpdateCheckResult(${JSONObject.quote(res.toString())});")
-                    return@execute
+                val clean = repoSlug.trim().removePrefix("https://github.com/").removeSuffix("/")
+                val url = if (clean.contains("/")) {
+                    "https://github.com/$clean/releases/latest"
+                } else {
+                    "https://github.com"
                 }
-                val url = URL("https://api.github.com/repos/$cleanSlug/releases/latest")
-                val conn = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 10000
-                    readTimeout = 10000
-                    setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "TatarTele-Android")
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
-                val code = conn.responseCode
-                if (code != 200) {
-                    res.put("ok", false)
-                    res.put("error", if (code == 404) "Релизы пока не опубликованы в этом репозитории" else "Ошибка GitHub API ($code)")
-                    evalJsCallback("if(window.onUpdateCheckResult) window.onUpdateCheckResult(${JSONObject.quote(res.toString())});")
-                    return@execute
-                }
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val json = JSONObject(body)
-                val tag = json.optString("tag_name", "").removePrefix("v")
-                val notes = json.optString("body", "")
-                var apkUrl = ""
-                val assetsArr = json.optJSONArray("assets")
-                if (assetsArr != null) {
-                    for (i in 0 until assetsArr.length()) {
-                        val item = assetsArr.getJSONObject(i)
-                        val name = item.optString("name", "")
-                        if (name.endsWith(".apk", ignoreCase = true)) {
-                            apkUrl = item.optString("browser_download_url", "")
-                            break
-                        }
-                    }
-                }
-                res.put("ok", true)
-                res.put("currentVersion", BuildConfig.VERSION_NAME)
-                res.put("latestVersion", tag)
-                res.put("notes", notes)
-                res.put("apkUrl", apkUrl)
-                res.put("hasUpdate", isNewerVersion(tag, BuildConfig.VERSION_NAME) && apkUrl.isNotEmpty())
-            } catch (t: Throwable) {
-                res.put("ok", false)
-                res.put("error", "Нет подключения к интернету или сервер недоступен")
-            }
-            evalJsCallback("if(window.onUpdateCheckResult) window.onUpdateCheckResult(${JSONObject.quote(res.toString())});")
-        }
-    }
-
-    private fun isNewerVersion(latest: String, current: String): Boolean {
-        val a = latest.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
-        val b = current.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
-        val maxLen = maxOf(a.size, b.size)
-        for (i in 0 until maxLen) {
-            val av = a.getOrElse(i) { 0 }
-            val bv = b.getOrElse(i) { 0 }
-            if (av > bv) return true
-            if (av < bv) return false
-        }
-        return false
-    }
-
-    private fun downloadAndInstallApkInternal(apkUrl: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-            runOnUiThread {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:$packageName")
-                )
                 startActivity(intent)
-            }
-            evalJsCallback("if(window.onUpdateDownloadDone) window.onUpdateDownloadDone(false, 'Разреши установку обновлений для «Татар теле» и нажми кнопку ещё раз.');")
-            return
-        }
-
-        ioExecutor.execute {
-            try {
-                val updatesDir = File(cacheDir, "updates").apply { mkdirs() }
-                val apkFile = File(updatesDir, "TatarTele-update.apk")
-                if (apkFile.exists()) apkFile.delete()
-
-                val conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = true
-                    connectTimeout = 15000
-                    readTimeout = 30000
-                    setRequestProperty("User-Agent", "TatarTele-Android")
-                }
-                val totalLen = conn.contentLengthLong.coerceAtLeast(1L)
-                var downloaded = 0L
-                var lastPct = -1
-
-                BufferedInputStream(conn.inputStream).use { input ->
-                    FileOutputStream(apkFile).use { output ->
-                        val buf = ByteArray(16384)
-                        var read: Int
-                        while (input.read(buf).also { read = it } != -1) {
-                            output.write(buf, 0, read)
-                            downloaded += read
-                            val pct = ((downloaded * 100L) / totalLen).toInt().coerceIn(0, 100)
-                            if (pct != lastPct && (pct % 5 == 0 || pct == 100)) {
-                                lastPct = pct
-                                evalJsCallback("if(window.onUpdateDownloadProgress) window.onUpdateDownloadProgress($pct);")
-                            }
-                        }
-                    }
-                }
-
-                val apkUri = FileProvider.getUriForFile(
-                    applicationContext,
-                    "$packageName.fileprovider",
-                    apkFile
-                )
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(apkUri, "application/vnd.android.package-archive")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
-                }
-                runOnUiThread { startActivity(installIntent) }
-                evalJsCallback("if(window.onUpdateDownloadDone) window.onUpdateDownloadDone(true, 'Файл скачан — подтверди обновление в окне Android.');")
-            } catch (t: Throwable) {
-                evalJsCallback("if(window.onUpdateDownloadDone) window.onUpdateDownloadDone(false, 'Не удалось скачать APK. Проверь интернет.');")
-            }
+            } catch (_: Throwable) {}
         }
     }
 
@@ -394,12 +264,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun checkForUpdate(repoSlug: String) {
-            checkUpdateInternal(repoSlug)
+            openReleasesPageInternal(repoSlug)
         }
 
         @JavascriptInterface
         fun downloadAndInstallUpdate(apkUrl: String) {
-            downloadAndInstallApkInternal(apkUrl)
+            openReleasesPageInternal(apkUrl)
         }
 
         @JavascriptInterface

@@ -1753,3 +1753,107 @@ body {
   background: var(--primary-container);
   color: var(--on-primary-container);
 }
+
+/* ===== PET ENVIRONMENT STAGE & SLEEP ===== */
+.pet-mini-stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 76px;
+}
+
+.pet-scene-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.pet-mini-stage-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.32), rgba(15, 23, 42, 0.14));
+}
+
+.pet-mini-stage .pet-mini-name {
+  color: #FFFFFF;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.pet-mini-stage .pet-mini-treats {
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.pet-mini-stage .pet-mini-treats b {
+  color: #FDE68A;
+}
+
+.pet-mini-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pet-stage-btn {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  color: #FFFFFF;
+  border-radius: 11px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pet-stage-btn.primary {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0F766E;
+  border-color: transparent;
+}
+
+.pet-mini-bars.three {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pet-mini-fill.energy {
+  background: var(--primary-light);
+}
+
+.pet-room-stage {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  height: 168px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+}
+
+.pet-room-stage .pet-room-avatar {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  width: 118px;
+  height: 138px;
+}
+
+.pet-mini-avatar.sleeping,
+.pet-room-avatar.sleeping {
+  animation: gentleSleep 3s ease-in-out infinite;
+}
+
+@keyframes gentleSleep {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(2px) scale(0.98); }
+}

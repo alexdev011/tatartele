@@ -1641,13 +1641,10 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       const box = document.getElementById("updateStatusBox");
       box.classList.add("show");
-      box.textContent = "Проверка обновлений...";
-      document.getElementById("checkUpdateBtn").disabled = true;
       const started = window.AppBridge.checkForUpdate(repo);
-      if (!started) {
-        document.getElementById("checkUpdateBtn").disabled = false;
-        box.textContent = "Обновление из приложения работает только на Android.";
-      }
+      box.textContent = started
+        ? "Открыта страница релизов в браузере (приложение работает полностью оффлайн)."
+        : "Открой github.com/" + (repo || "") + "/releases в браузере.";
     };
 
     document.getElementById("installUpdateBtn").onclick = () => {
